@@ -644,7 +644,7 @@ final class AppModel {
 
     /// Starts a run of the pass in the repo's clone and shows its session in iTerm. The run before it leaves its
     /// session behind, idle once it finished, or at work, hung, failed or stopped by hand when it did not: when Claude
-    /// Code still lists it, it is stopped and removed first, so there is never more than one. Nothing closes a
+    /// Code still lists it, it is stopped and removed first, so the sessions do not pile up. Nothing closes a
     /// finished run's session before that: it stays for the week, to read and to ask. It is known by the id Desk
     /// recorded when it started it, whatever it is named now.
     func startReviewLearning() {

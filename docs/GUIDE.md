@@ -354,7 +354,7 @@ your decisions, was stopped or failed has finished nothing, and the pass stays d
 
 A finished run's session is not closed: it stays, idle, in `claude agents` and in its pane, so you can read its end
 and ask it about the report. The next Start stops and removes it before it starts the new run, as it does the session
-of a run that never finished, so there is never more than one.
+of a run that never finished, so they do not pile up. Only the last run's: an older one still listed is yours to remove.
 
 Desk says whether a run is due, started or finished, never what its session is doing. The runs are kept on this Mac,
 in `~/Library/Application Support/Fhenix Desk/review-learning/runs/<start time>/`: `started.json` from Desk, and

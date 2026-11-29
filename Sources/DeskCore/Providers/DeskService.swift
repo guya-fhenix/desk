@@ -12,7 +12,7 @@ public enum DeskError: Error, CustomStringConvertible, Sendable {
     case sessionNotStarted(String)
     /// Stop master was pointed at a session that is not the master Desk started: another name, or another folder.
     case notTheMaster(String)
-    /// Start again was pointed at a session no run of the review learning pass has on record.
+    /// A start of the review learning pass was told to replace a session that no run has on record.
     case notReviewLearning(String)
     /// The repo the review learning pass runs in has no clone among the tracked repositories.
     case noClone(String)

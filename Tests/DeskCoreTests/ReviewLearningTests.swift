@@ -106,6 +106,8 @@ import Testing
         #expect(replace([run("a", started: t0, finished: t0 + 180)], ["master"], t0 + week) == nil)
         // A run that never finished, its session still listed in whatever state: removed, as before.
         #expect(replace([run("a", started: t0)], ["a"], t0 + 600) == "a")
+        // Never finished, past its first minute, and its session already gone: nothing to remove.
+        #expect(replace([run("a", started: t0)], [], t0 + 600) == nil)
         // Started seconds ago, not in a scan yet: still the one to remove. A finished run gets no such grace.
         #expect(replace([run("a", started: t0)], [], t0 + 30) == "a")
         #expect(replace([run("a", started: t0, finished: t0 + 10)], [], t0 + 30) == nil)

@@ -96,8 +96,9 @@ public enum ReviewLearning {
     }
 
     /// The session a new run takes the place of: the newest run's, finished or not, when Claude Code still lists it
-    /// (`listed`), so there is never more than one. A finished run's session stays until then, for reading its end
-    /// and asking it about the report. An unfinished run started so lately that no scan has listed its session yet
+    /// (`listed`), so one run's session does not outlive the next run's start. Only the newest run's: an older run's
+    /// session that is somehow still listed is left for the person. A finished run's session stays until then, for
+    /// reading its end and asking it about the report. An unfinished run started so lately that no scan has listed its session yet
     /// counts too. Nil when there is nothing to remove. Only ever an id Desk recorded in a run's `started.json`.
     public static func sessionToReplace(runs: [Run], listed: Set<String>, now: Date = Date()) -> String? {
         guard let newest = runs.max(by: { $0.start.startedAt < $1.start.startedAt }) else { return nil }
