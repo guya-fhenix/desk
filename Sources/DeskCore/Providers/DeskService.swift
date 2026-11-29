@@ -178,7 +178,7 @@ public actor DeskService {
 
     /// Starts a run of the review learning pass in `clone`, the repo's local clone: a folder for the run, the session
     /// on its skill with that folder to write to, and the start on record. `replacing` is the session of the last run,
-    /// when that run never finished and its session is still on Claude Code's list: it is stopped and removed first.
+    /// finished or not, when it is still on Claude Code's list: it is stopped and removed first.
     /// Only ever an id Desk itself recorded in a run's `started.json`, so no other session can be the one removed. A
     /// start that fails leaves no run folder behind, and no session Desk knows the id of.
     public func startReviewLearning(in clone: String, replacing: String? = nil, now: Date = Date()) async throws -> ClaudeJob {

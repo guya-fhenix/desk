@@ -87,6 +87,33 @@ import Testing
         #expect(status([done, run("b", started: t0 + day)], [], t0 + 2 * day).needsYou == false)
     }
 
+    /// A new run removes the session of the run before it, finished or not, so there is never more than one.
+    @Test func aNewRunReplacesTheLastRunsSession() {
+        let t0 = Fixtures.t0
+        let url = URL(fileURLWithPath: "/runs/a")
+        func run(_ id: String, started: Date, finished: Date? = nil) -> ReviewLearning.Run {
+            ReviewLearning.Run(folder: url, start: .init(startedAt: started, jobId: id), finish: finished.map { .init(finishedAt: $0, report: "report.md") })
+        }
+        let replace = { (runs: [ReviewLearning.Run], listed: Set<String>, now: Date) in
+            ReviewLearning.sessionToReplace(runs: runs, listed: listed, now: now)
+        }
+        let week = 7 * day
+        // No run yet: nothing to remove.
+        #expect(replace([], ["x"], t0) == nil)
+        // Last week's run finished and its session is still listed, idle: removed at this Start.
+        #expect(replace([run("a", started: t0, finished: t0 + 180)], ["a", "master"], t0 + week) == "a")
+        // Already removed by hand: nothing to remove, and no other session is ever picked.
+        #expect(replace([run("a", started: t0, finished: t0 + 180)], ["master"], t0 + week) == nil)
+        // A run that never finished, its session still listed in whatever state: removed, as before.
+        #expect(replace([run("a", started: t0)], ["a"], t0 + 600) == "a")
+        // Started seconds ago, not in a scan yet: still the one to remove. A finished run gets no such grace.
+        #expect(replace([run("a", started: t0)], [], t0 + 30) == "a")
+        #expect(replace([run("a", started: t0, finished: t0 + 10)], [], t0 + 30) == nil)
+        // Only the newest run's session: an older one still listed is not Desk's to remove here.
+        #expect(replace([run("a", started: t0, finished: t0 + 180), run("b", started: t0 + week)], ["a"], t0 + week + 600) == nil)
+        #expect(replace([run("a", started: t0, finished: t0 + 180), run("b", started: t0 + week)], ["a", "b"], t0 + week + 600) == "b")
+    }
+
     @Test func theSessionIsKnownByItsPromptAndIsNoTask() {
         let prompt = ReviewLearning.prompt(run: URL(fileURLWithPath: "/tmp/Fhenix Desk/review-learning/runs/x"))
         #expect(prompt.contains("FhenixProtocol/cofhe") && prompt.hasSuffix("/runs/x"))
