@@ -104,7 +104,7 @@ struct ReviewLearningCard: View {
             failure
             Button(startTitle) { model.startReviewLearning() }
                 .buttonStyle(.desk(.primary, .regular)).disabled(model.startingReviewLearning).padding(.top, 2)
-                .help("Starts a Claude session on the pass in your cofhe clone and shows it in iTerm")
+                .help("Starts a Claude session on the pass in your cofhe clone and shows it in iTerm. The last run's session, if it is still there, is stopped and removed first.")
         }
         .padding(14)
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.warn, lineWidth: 1.5))

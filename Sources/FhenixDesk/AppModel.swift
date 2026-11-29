@@ -642,10 +642,11 @@ final class AppModel {
         )
     }
 
-    /// Starts a run of the pass in the repo's clone and shows its session in iTerm. After a run that never finished
-    /// this is Start again: that run's session, when Claude Code still lists it (at work, hung, failed or stopped by
-    /// hand), is stopped and removed first. It is known by the id Desk recorded when it started it, whatever it is
-    /// named now.
+    /// Starts a run of the pass in the repo's clone and shows its session in iTerm. The run before it leaves its
+    /// session behind, idle once it finished, or at work, hung, failed or stopped by hand when it did not: when Claude
+    /// Code still lists it, it is stopped and removed first, so the sessions do not pile up. Nothing closes a
+    /// finished run's session before that: it stays for the week, to read and to ask. It is known by the id Desk
+    /// recorded when it started it, whatever it is named now.
     func startReviewLearning() {
         guard !startingReviewLearning else { return }
         guard let clone = reviewLearningClone else {
@@ -657,13 +658,9 @@ final class AppModel {
         Task {
             defer { startingReviewLearning = false }
             do {
-                let newest = ReviewLearningFolder(support: support).runs().max { $0.start.startedAt < $1.start.startedAt }
-                let unfinished = newest.flatMap { $0.finish == nil ? $0 : nil }
-                // Its session when a scan lists it, and also when it started so lately that no scan has seen it yet.
-                let old = unfinished.flatMap { run in
-                    let listed = state.claudeJobs.contains { $0.id == run.start.jobId }
-                    return listed || Date().timeIntervalSince(run.start.startedAt) < ReviewLearning.startGrace ? run.start.jobId : nil
-                }
+                let old = ReviewLearning.sessionToReplace(
+                    runs: ReviewLearningFolder(support: support).runs(), listed: Set(state.claudeJobs.map(\.id))
+                )
                 let session = try await service.startReviewLearning(in: clone.root, replacing: old)
                 state.claudeJobs.removeAll { $0.id == old }
                 // Held until the next scan reads it off disk, as Start master's is.
