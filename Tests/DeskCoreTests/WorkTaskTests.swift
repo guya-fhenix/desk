@@ -154,8 +154,10 @@ import Testing
         #expect(task.isYourMove)
         task.pullRequests = [Fixtures.pr(number: 3, title: "PRO-650: c", head: "c", review: .changesRequested)]
         #expect(task.isYourMove)
-        // A draft is not asked of anyone yet, and a task with no PR has nothing to press.
+        // A draft with nothing to fix waits on its self-review, not on a press; red CI makes one yours to fix all the
+        // same. A task with no PR has nothing to press.
         #expect(!WorkTask(id: "x", origin: .ticket, title: "x", pullRequests: [Fixtures.pr(number: 4, head: "d", draft: true)]).isYourMove)
+        #expect(WorkTask(id: "z", origin: .ticket, title: "z", pullRequests: [Fixtures.pr(number: 5, head: "e", checks: .failure, draft: true)]).isYourMove)
         #expect(!WorkTask(id: "y", origin: .session, title: "y").isYourMove)
     }
 }

@@ -344,24 +344,33 @@ enum TaskHeader {
     }
 
     /// Where it stands in a word, by its PRs alone: with none, Investigating for a session and Planning for a ticket;
-    /// else its least advanced PR's stage, an in-review one yours to fix as Your move.
+    /// Your move when a PR of it is yours to fix, else Ready to merge when one is yours to merge, at any stage, as the
+    /// Your move section takes them (`WorkTask.isYourMove`), so a card under that label never says otherwise; else its
+    /// least advanced PR's stage.
     static func chip(_ task: WorkTask) -> String {
         if task.pullRequests.isEmpty { return task.origin == .session ? "Investigating" : "Planning" }
-        switch task.stage {
-        case .inReview: return task.pullRequests.contains { RowState.of($0).move == .yoursToFix } ? "Your move" : "In review"
+        switch yourMove(task) {
+        case .yoursToFix: return "Your move"
+        case .yoursToMerge: return FlowStage.approved.title
         default: return task.stage.title
         }
     }
 
     /// The chip's colour, as the rows' facts colour a move: red for yours to fix, green for yours to merge, the accent
-    /// while reviewers have it; grey for a draft, a merged one, or nothing to show yet.
+    /// while reviewers have it; grey for a draft, or nothing to show yet.
     static func chipTone(_ task: WorkTask) -> Color? {
         if task.pullRequests.isEmpty { return nil }
-        switch task.stage {
-        case .inReview: return task.pullRequests.contains { RowState.of($0).move == .yoursToFix } ? Theme.danger : Theme.accentInk
-        case .approved: return Theme.ok
-        default: return nil
+        switch yourMove(task) {
+        case .yoursToFix: return Theme.danger
+        case .yoursToMerge: return Theme.ok
+        default: return task.stage == .inReview ? Theme.accentInk : nil
         }
+    }
+
+    /// The press of yours its PRs wait on, a fix before a merge; nil when none waits on you.
+    private static func yourMove(_ task: WorkTask) -> RowState.Move? {
+        let moves = task.pullRequests.map { RowState.of($0).move }
+        return moves.contains(.yoursToFix) ? .yoursToFix : moves.contains(.yoursToMerge) ? .yoursToMerge : nil
     }
 
     /// "Changes requested by haimbj1 · Jira · Review Ready · Low · 2 pull requests · depends on cofhe #1154": under a
@@ -523,7 +532,8 @@ struct PullRequestRow: View {
 /// A PR of yours fact by fact: whether it's a draft, its self-review, its CI, its review, its open threads, and its branch
 /// against its base. On a card's row its self-review, CI and review each take a column, in words with a mark coloured by
 /// how it reads; threads and the branch join the line under the title, in colour, only when there is something to fix.
-/// Nothing is summed into one word: ready to merge is every column green. Focus's large cards spell the facts out too.
+/// Nothing is summed into one word: the card's chip says when the task is ready to merge. Focus's large cards spell the
+/// facts out too.
 struct PullRequestFacets: View {
     var pr: PullRequest
     var rebase: RebaseReason?

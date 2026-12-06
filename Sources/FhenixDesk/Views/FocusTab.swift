@@ -402,8 +402,8 @@ private struct FocusCard: View {
         return parts.compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// A large card's facts, label over value: your PR's as the PR list's columns name them, a review's size, risk and
-    /// checks. A ticket's line of detail already says all Desk knows of it.
+    /// A large card's facts, label over value: your PR's self-review, CI, review, threads and branch; a review's size,
+    /// risk and checks. A ticket's line of detail already says all Desk knows of it.
     private var facts: [(label: String, value: String, color: Color)] {
         guard case .pullRequest(let pr) = item.subject, item.kind != .merged else { return [] }
         switch item.kind {

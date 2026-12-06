@@ -70,8 +70,8 @@ every six hours; without access to the repo, it never shows.
 Under the status block, your GitHub login and which accounts are signed in open Settings (⌘,).
 
 Reviews and Jira are a list with a details column on the right; Tasks is a page of task cards and Focus a page of cards,
-both described below. The arrow keys, or J and K, walk the rows; in a list a click selects one and the details column
-shows it in full, with its presses at the foot. Return, → or a double-click opens the row's page in place of the list;
+both described below. The arrow keys, or J and K, walk the rows; in Reviews and Jira a click selects one and the
+details column shows it in full, with its presses at the foot. Return, → or a double-click opens the row's page in place of the list;
 the page's breadcrumb, ← or Go → Back (⌘[) returns to the list with the row still selected. M shows the master in iTerm.
 Each list's key hints sit under it.
 
@@ -145,7 +145,8 @@ move there are no labels. Your move goes by the PRs' state on GitHub alone, what
 
 A card's head has an icon for what the task started from, in its colour (Jira's mark in blue for a ticket, a teal
 terminal for a session, GitHub's PR icon for a PR: green while open, grey and dashed for a draft), its key, a chip for
-where its PRs stand (Your move, Draft, In review, Ready to merge, Investigating, Planning…), its worker's name with Show
+where its PRs stand (Your move or Ready to merge by the same rule as the sections, else Draft or In review; Investigating
+or Planning with no PR yet), its worker's name with Show
 in iTerm, Open in Jira for a ticket, and how long since it moved. Under them its title, on one line (hover for all of it
 and the ticket's first line), and a line saying what it is: who requested changes, the ticket's status and priority,
 how many PRs, and what it depends on (someone else's open PR, or a branch no open PR opens). A task has no page: its
