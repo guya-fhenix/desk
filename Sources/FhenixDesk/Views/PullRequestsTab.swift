@@ -345,11 +345,11 @@ enum TaskHeader {
 
     /// Where it stands in a word, by its PRs alone: with none, Investigating for a session and Planning for a ticket;
     /// Your move when a PR of it is yours to fix, else Ready to merge when one is yours to merge, at any stage, as the
-    /// Your move section takes them (`WorkTask.isYourMove`), so a card under that label never says otherwise; else its
+    /// Your move section takes them (`WorkTask.yourMove`), so a card under that label never says otherwise; else its
     /// least advanced PR's stage.
     static func chip(_ task: WorkTask) -> String {
         if task.pullRequests.isEmpty { return task.origin == .session ? "Investigating" : "Planning" }
-        switch yourMove(task) {
+        switch task.yourMove {
         case .yoursToFix: return "Your move"
         case .yoursToMerge: return FlowStage.approved.title
         default: return task.stage.title
@@ -360,17 +360,11 @@ enum TaskHeader {
     /// while reviewers have it; grey for a draft, or nothing to show yet.
     static func chipTone(_ task: WorkTask) -> Color? {
         if task.pullRequests.isEmpty { return nil }
-        switch yourMove(task) {
+        switch task.yourMove {
         case .yoursToFix: return Theme.danger
         case .yoursToMerge: return Theme.ok
         default: return task.stage == .inReview ? Theme.accentInk : nil
         }
-    }
-
-    /// The press of yours its PRs wait on, a fix before a merge; nil when none waits on you.
-    private static func yourMove(_ task: WorkTask) -> RowState.Move? {
-        let moves = task.pullRequests.map { RowState.of($0).move }
-        return moves.contains(.yoursToFix) ? .yoursToFix : moves.contains(.yoursToMerge) ? .yoursToMerge : nil
     }
 
     /// "Changes requested by haimbj1 · Jira · Review Ready · Low · 2 pull requests · depends on cofhe #1154": under a
