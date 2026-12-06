@@ -39,6 +39,13 @@ public struct WorkTask: Sendable, Identifiable, Hashable {
         pullRequests.map(FlowStage.of).min { FlowStage.allCases.firstIndex(of: $0)! < FlowStage.allCases.firstIndex(of: $1)! } ?? .working
     }
 
+    /// Whether a PR of it waits on a press of yours: a conflict, red CI, changes asked for or a thread open to fix, or a
+    /// merge to make. By the PRs' own state on GitHub alone, so a session at work on it changes nothing: the Tasks
+    /// screen's Your move section.
+    public var isYourMove: Bool {
+        pullRequests.contains { [.yoursToFix, .yoursToMerge].contains(RowState.of($0).move) }
+    }
+
     /// When anything in it last moved.
     public var updatedAt: Date {
         (pullRequests.map(\.updatedAt) + sessions.map(\.updatedAt)).max() ?? .distantPast

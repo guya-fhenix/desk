@@ -142,4 +142,20 @@ import Testing
         task.sessions = [session("w", name: "PRO-650", state: "working")]
         #expect(task.waitingOn(asked: []) == .worker)
     }
+
+    @Test func yourMoveGoesByThePullRequestsAlone() {
+        let waiting = Fixtures.pr(number: 1, title: "PRO-650: a", head: "a")
+        var task = WorkTask(id: "PRO-650", origin: .ticket, title: "t", pullRequests: [waiting])
+        #expect(!task.isYourMove)
+        task.pullRequests = [waiting, Fixtures.pr(number: 2, title: "PRO-650: b", head: "b", checks: .failure)]
+        #expect(task.isYourMove)
+        // A worker at it leaves it yours: Desk never says what a session is doing.
+        task.sessions = [session("w", name: "PRO-650", state: "working")]
+        #expect(task.isYourMove)
+        task.pullRequests = [Fixtures.pr(number: 3, title: "PRO-650: c", head: "c", review: .changesRequested)]
+        #expect(task.isYourMove)
+        // A draft is not asked of anyone yet, and a task with no PR has nothing to press.
+        #expect(!WorkTask(id: "x", origin: .ticket, title: "x", pullRequests: [Fixtures.pr(number: 4, head: "d", draft: true)]).isYourMove)
+        #expect(!WorkTask(id: "y", origin: .session, title: "y").isYourMove)
+    }
 }

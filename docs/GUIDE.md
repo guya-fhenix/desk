@@ -69,10 +69,11 @@ every six hours; without access to the repo, it never shows.
 
 Under the status block, your GitHub login and which accounts are signed in open Settings (⌘,).
 
-Tasks, Reviews and Jira are a list with a details column on the right; Focus is a page of cards, described below. The arrow keys, or J and K, walk the
-rows; a click selects one and the details column shows it in full, with its presses at the foot. Return, → or a
-double-click opens the row's page in place of the list; the page's breadcrumb, ← or Go → Back (⌘[) returns to the list
-with the row still selected. M shows the master in iTerm. Each list's key hints sit under it.
+Reviews and Jira are a list with a details column on the right; Tasks is a page of task cards and Focus a page of cards,
+both described below. The arrow keys, or J and K, walk the rows; in a list a click selects one and the details column
+shows it in full, with its presses at the foot. Return, → or a double-click opens the row's page in place of the list;
+the page's breadcrumb, ← or Go → Back (⌘[) returns to the list with the row still selected. M shows the master in iTerm.
+Each list's key hints sit under it.
 
 Search is a palette over the window. It finds any open PR by `repo#number`, title or branch, and any of your tickets by
 key or summary, and has commands: Open master in iTerm, Sync now, Settings. ↩ opens a result here: your PR on Tasks,
@@ -137,25 +138,26 @@ investigation of errors in the cloud (named after the session), or from a PR wit
 root). A ticket's task holds every open PR of yours that names it, in any repo, and the PRs stacked on them; a worker
 that opens a PR with no key keeps it in its own task. Nothing of it is stored: every refresh works it out again.
 
-Open lists the tasks with their PRs under them, Merged your PRs merged in the last month; ⌃Tab and ⌃⇧Tab flip between
-the two. The tasks are one list, most recently moved first. A task's row has an icon for what it started from, in its colour (Jira's mark in blue for a
-ticket, a teal terminal for a session, GitHub's PR icon for a PR: green while open, grey and dashed for a draft), its key, its title,
-and a line with its PRs and its worker's name, with a chip for where its PRs stand (Your move,
-Draft, In review, Investigating…) and how long since it moved; a hairline sets each task and its PRs apart from the
-next. Its PRs follow, a step in, each with its own GitHub icon, joined to it by a line, each
-stacked one a further step in with ↳; a task that is a PR is that PR's row, and selects and opens as any PR does. One
-header names the columns, so the facts line up down the list at any depth. J and K walk tasks and PRs alike; Return or
-a double-click opens a PR's page. A task has no page: the details column is its view, with the ticket's summary, its PRs
-and where each stands (each opens its page), what it depends on (someone else's open PR, or a branch no open PR opens),
-and its worker with Show in iTerm, and at its foot Master in iTerm and Open in Jira. A
-PR's details column is the PR in words, with its task under it; for a task that is a PR, only its worker.
+Open shows each task as a card, Merged lists your PRs merged in the last month; ⌃Tab and ⌃⇧Tab flip between the two.
+The cards that have a PR waiting on a press of yours (a conflict, red CI, changes requested, an open thread, or ready to
+merge) come first under **Your move**, the rest under **Other tasks**, each most recently moved first; with nothing your
+move there are no labels. Your move goes by the PRs' state on GitHub alone, whatever a session is doing.
 
-Each PR row leads with the title, and under it its branches, size and ticket. On the right each fact has a column of
-its own: State (a green Open chip, or a grey Draft one with a dashed edge), Self (self-reviewed: the `local-reviewed`
-label), CI, Review (approved, the review gate's count of approvals, changes requested, or waiting), Threads (open ones)
-and Branch (conflicts, behind its base, or its base merged). A column with nothing to say is left empty. Ready to merge
-is every column green. Then when the PR last moved. Focus's large cards of your PRs show the
-same columns.
+A card's head has an icon for what the task started from, in its colour (Jira's mark in blue for a ticket, a teal
+terminal for a session, GitHub's PR icon for a PR: green while open, grey and dashed for a draft), its key, a chip for
+where its PRs stand (Your move, Draft, In review, Ready to merge, Investigating, Planning…), its worker's name with Show
+in iTerm, Open in Jira for a ticket, and how long since it moved. Under them its title, on one line (hover for all of it
+and the ticket's first line), and a line saying what it is: who requested changes, the ticket's status and priority,
+how many PRs, and what it depends on (someone else's open PR, or a branch no open PR opens). A task has no page: its
+card is all of it.
+
+The task's PRs are rows in its card, base first, each stacked one with ↳. A task that is a PR has its row first, under
+a head with its title. Each row leads with the PR's title, and under it its name, branches, size and ticket, then its
+open threads and a branch to fix (conflicts, behind its base, or its base merged) in colour when there are any. On the
+right three columns say in words its self-review (the `local-reviewed` label), its CI, and its review (approved, the
+review gate's count of approvals, changes requested, or waiting), so they line up down the page; then when the PR last
+moved. A click on a row opens the PR's page. J, K and the arrows walk heads and PRs alike, and Return or → opens a PR's
+page. Focus's large cards of your PRs show the same facts.
 
 Your PR's page leads with a back button (or ←) and a breadcrumb to Tasks, its title, which you can edit while it is
 open, and a line led by a badge for where it stands, with its number, branches and size. On the right: Ready for
