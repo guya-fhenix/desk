@@ -39,6 +39,16 @@ public struct WorkTask: Sendable, Identifiable, Hashable {
         pullRequests.map(FlowStage.of).min { FlowStage.allCases.firstIndex(of: $0)! < FlowStage.allCases.firstIndex(of: $1)! } ?? .working
     }
 
+    /// The press of yours its PRs wait on, a fix before a merge: a conflict, red CI, changes asked for or a thread open
+    /// to fix, else a merge to make; nil when none waits on you. By the PRs' own state on GitHub alone, so a session at
+    /// work on it changes nothing. The Tasks screen's Your move section and its cards' chips both go by it.
+    public var yourMove: RowState.Move? {
+        let moves = pullRequests.map { RowState.of($0).move }
+        return moves.contains(.yoursToFix) ? .yoursToFix : moves.contains(.yoursToMerge) ? .yoursToMerge : nil
+    }
+
+    public var isYourMove: Bool { yourMove != nil }
+
     /// When anything in it last moved.
     public var updatedAt: Date {
         (pullRequests.map(\.updatedAt) + sessions.map(\.updatedAt)).max() ?? .distantPast

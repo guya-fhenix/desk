@@ -355,10 +355,6 @@ extension GroupHeader where Trailing == EmptyView {
 /// screen's primary action on a double-click or Return; the row only keeps the app's look.
 struct ListRow<Content: View>: View {
     var selected = false
-    /// For a row with a page of its own: a click opens it, and the pointer is a hand over the row to say so.
-    var open: (() -> Void)? = nil
-    /// How far in from the list's edge the row sits, its tint, bar and hairline with it: a task's PRs under its band.
-    var indent: CGFloat = 0
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -374,29 +370,10 @@ struct ListRow<Content: View>: View {
             // One element per row for VoiceOver, its buttons still reachable as actions.
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-            .modifier(OpensOnClick(open: open))
-            .padding(.leading, indent)
             .listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
             .padding(.vertical, 1)
             // The ground, opaque, so the list's own selection grey never shows: the row draws its own.
             .listRowBackground(Theme.ground)
-    }
-}
-
-/// A click anywhere on the row opens it, except on a button in it, which keeps its own click; so does VoiceOver's
-/// press.
-private struct OpensOnClick: ViewModifier {
-    var open: (() -> Void)?
-
-    func body(content: Content) -> some View {
-        if let open {
-            content
-                .pointerStyle(.link)
-                .onTapGesture(perform: open)
-                .accessibilityAction(.default) { open() }
-        } else {
-            content
-        }
     }
 }
 

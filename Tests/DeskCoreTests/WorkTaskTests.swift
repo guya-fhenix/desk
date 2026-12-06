@@ -142,4 +142,28 @@ import Testing
         task.sessions = [session("w", name: "PRO-650", state: "working")]
         #expect(task.waitingOn(asked: []) == .worker)
     }
+
+    @Test func yourMoveGoesByThePullRequestsAlone() {
+        let waiting = Fixtures.pr(number: 1, title: "PRO-650: a", head: "a")
+        var task = WorkTask(id: "PRO-650", origin: .ticket, title: "t", pullRequests: [waiting])
+        #expect(!task.isYourMove)
+        task.pullRequests = [waiting, Fixtures.pr(number: 2, title: "PRO-650: b", head: "b", checks: .failure)]
+        #expect(task.isYourMove)
+        // A worker at it leaves it yours: Desk never says what a session is doing.
+        task.sessions = [session("w", name: "PRO-650", state: "working")]
+        #expect(task.isYourMove)
+        task.pullRequests = [Fixtures.pr(number: 3, title: "PRO-650: c", head: "c", review: .changesRequested)]
+        #expect(task.isYourMove)
+        // A fix comes before a merge: the card's chip says Your move, not Ready to merge.
+        let approved = Fixtures.pr(number: 6, title: "PRO-650: f", head: "f", review: .approved, merge: .clean)
+        task.pullRequests = [approved]
+        #expect(task.yourMove == .yoursToMerge)
+        task.pullRequests = [approved, Fixtures.pr(number: 7, title: "PRO-650: g", head: "g", checks: .failure)]
+        #expect(task.yourMove == .yoursToFix)
+        // A draft with nothing to fix is not yet asked of anyone, self-reviewed or not, so it is not Your move; red CI
+        // makes one yours to fix all the same. A task with no PR has nothing to press.
+        #expect(!WorkTask(id: "x", origin: .ticket, title: "x", pullRequests: [Fixtures.pr(number: 4, head: "d", draft: true)]).isYourMove)
+        #expect(WorkTask(id: "z", origin: .ticket, title: "z", pullRequests: [Fixtures.pr(number: 5, head: "e", checks: .failure, draft: true)]).isYourMove)
+        #expect(!WorkTask(id: "y", origin: .session, title: "y").isYourMove)
+    }
 }
