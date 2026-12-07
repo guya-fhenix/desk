@@ -22,8 +22,10 @@ final class AppModel {
     var configErrorDetail: String?
     /// The Atlassian account acli is signed in as, or nil when nobody is.
     var jiraAccount: JiraAccount?
-    /// The app's text at this multiple of the boards' sizes, as wide as the window's screen calls for
-    /// (`ScreenTextScale`): the window sets it, and every view reads it through `\.textScale`, or here, inside a `Text`.
+    /// The app's text at this multiple of the boards' sizes: every view reads it through `\.textScale`, or here, inside
+    /// a `Text`. 1 on every screen: macOS already sizes a point per display, by the resolution picked in System Settings
+    /// → Displays. A multiple that grew with the screen's width came on top of that, and a 27-inch display showed the
+    /// text 40% larger than a laptop did. Snapshots set it (`scale=`).
     var textScale: CGFloat = 1
 
     /// The Jira projects you can see, for Settings' and Setup's project menu: empty until read, or when the read failed.
