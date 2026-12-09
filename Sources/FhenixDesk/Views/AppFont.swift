@@ -93,38 +93,3 @@ private struct ScaledFrame: ViewModifier {
         content.frame(width: width * scale, height: height.map { $0 * scale }, alignment: alignment)
     }
 }
-
-/// Tells its view the screen its window is on: when the window shows, when it moves to another screen, and when the
-/// screens change. Not while the window is on none.
-struct ScreenReader: NSViewRepresentable {
-    var changed: @MainActor (NSScreen) -> Void
-
-    func makeNSView(context: Context) -> ScreenView {
-        let view = ScreenView()
-        view.changed = changed
-        return view
-    }
-
-    func updateNSView(_ view: ScreenView, context: Context) { view.changed = changed }
-
-    final class ScreenView: NSView {
-        var changed: (@MainActor (NSScreen) -> Void)?
-        private var observers: [NSObjectProtocol] = []
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            observers.forEach(NotificationCenter.default.removeObserver)
-            observers = []
-            guard let window else { return }
-            let report: @Sendable (Notification) -> Void = { [weak self] _ in
-                MainActor.assumeIsolated { if let self, let screen = self.window?.screen { self.changed?(screen) } }
-            }
-            observers = [
-                NotificationCenter.default.addObserver(forName: NSWindow.didChangeScreenNotification, object: window, queue: .main, using: report),
-                NotificationCenter.default.addObserver(
-                    forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: report),
-            ]
-            if let screen = window.screen { changed?(screen) }
-        }
-    }
-}
