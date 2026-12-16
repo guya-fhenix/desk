@@ -60,8 +60,8 @@ on (Tasks counts what needs you and the reviews asked of you, Focus its items at
 and the window opens on Tasks. The sidebar collapses with its toggle or
 View → Show/Hide Sidebar (⌃⌘S). At its foot, the Master block is the master session: under its name, whether one runs (not
 running, starting, running, restarting), and no more; it opens the Master
-screen, or Start starts a master. Desk never says what a session is doing, or what the master or a worker asked you:
-you follow the first in `claude agents` and the second in the master's pane. Under it, one status block says how the sync stands: when every
+screen, or Start starts a master. Desk says whether a session is at work or waits on you, never what it is doing or what
+the master or a worker asked you: you follow the first in `claude agents` and the second in the master's pane. Under it, one status block says how the sync stands: when every
 source last synced, with the arrow that syncs them all (⌘R), a spinner while one syncs, or the sources that failed with
 Retry. Under that, your Claude plan's session and week limits are two thin meters. Click the block for each source's age
 and error, the Settings pane that fixes a sign-in, and when each limit resets. When a newer Desk is out, a block above it
@@ -151,8 +151,8 @@ Open reads down in four sections, each most recently moved first:
   stack's or a ticket's PRs on one line. Review starts its session (several PRs ask for notes first), Show brings a
   running one forward, and a click opens its page. The first five show; All reviews → opens the Reviews screen.
 - **In progress**: a session at work, or PRs waiting on reviewers.
-- **Idle**, folded until you open it: everything else, such as a draft not self-reviewed with no session at work, or a
-  finished session with no PR.
+- **Idle**, folded until you open it, and open while you search: everything else, such as a draft not self-reviewed
+  with no session at work, or a finished session with no PR.
 
 A task's line has an icon for what it started from (Jira's mark in blue for a ticket, a teal terminal for a session,
 GitHub's PR icon for a PR: green while open, grey and dashed for a draft), its key, its title cut to the first sentence,
@@ -160,14 +160,16 @@ and on the right one phrase saying what it waits on, then how long since it move
 a session asking, or its most urgent PR's state (Conflicts, CI failed, Changes requested, an open thread, Ready to merge,
 Draft · self-reviewed, Waiting on review with its approvals), naming the PR when the task has several; red for a fix,
 green for a merge, the accent for a question or a draft to mark ready, quiet for what waits on others. Hover for the
-whole title and what the task is; Show in iTerm appears on its worker's task while the line is hovered or selected.
+whole title and what the task is: who requested changes, the ticket's status and priority, what it depends on. Show in
+iTerm appears on its worker's task while the line is hovered or selected, and its right-click has Show in iTerm and,
+for a ticket's task, Open in Jira.
 
-A task that is one PR is that PR's line alone. A task with several has its PRs a line each under it, stacked ones with
-↳. Under Needs you the PRs that need you show and the rest fold into one line ("2 more waiting on review: #1219 · #1221");
-elsewhere a task's line folds them all. A press on the fold line, or on the task's line, shows or folds them. A PR's
-line says its state in the same words and colours; hover for its self-review, CI, review, threads, branch and size, all
-of which its page and Focus's large cards show in full. A click on a PR's line opens its page. J, K and the arrows walk
-every line, Return or → opens it, and R reviews the selected review.
+A task that is one PR is that PR's line alone, with the task's hover and right-click as well as the PR's. A task with
+several has its PRs a line each under it, stacked ones with ↳. Under Needs you the PRs that need you show and the rest
+fold into one line ("2 more waiting on review: #1219 · #1221"); elsewhere a task's line folds them all. A press on the
+fold line, or on the task's line, shows or folds them. A PR's line says its state in the same words and colours; hover for its self-review, CI, review, threads, branch and
+size, all of which its page and Focus's large cards show in full. A click on a PR's line opens its page. J, K and the
+arrows walk every line, Idle's header too, Return or → opens it (or folds Idle), and R reviews the selected review.
 
 Your PR's page leads with a back button (or ←) and a breadcrumb to Tasks, its title, which you can edit while it is
 open, and a line led by a badge for where it stands, with its number, branches and size. On the right: Ready for
