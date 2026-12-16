@@ -60,7 +60,11 @@ public enum NudgeEngine {
             let waiting = input.now.timeIntervalSince(pr.createdAt)
             // Keyed by your last review too, so a request that comes back after you answered is news again.
             let answered = ReviewStatus.lastSubmitted(pr, by: input.login)?.submittedAt.timeIntervalSince1970 ?? 0
-            nudges.append(Nudge(id: "review:\(pr.url):\(answered)", kind: .reviewRequested, severity: waiting > 86_400 ? .warning : .info, title: "Needs review: \(pr.repoName)#\(pr.number)", detail: "\(pr.title) · \(pr.author) · \(TimeText.duration(waiting))", url: pr.url))
+            // A warning, which notifies, as soon as you are asked by name. One asked only of a team of yours (the search
+            // returns those too) is info for its PR's first day, so a teammate can take it before it reaches you and the
+            // master; Focus draws the same line between the two.
+            let severity: NudgeSeverity = pr.requestedReviewers.contains(input.login) || waiting > 86_400 ? .warning : .info
+            nudges.append(Nudge(id: "review:\(pr.url):\(answered)", kind: .reviewRequested, severity: severity, title: "Needs review: \(pr.repoName)#\(pr.number)", detail: "\(pr.title) · \(pr.author) · \(TimeText.duration(waiting))", url: pr.url))
         }
 
         return nudges.sorted { ($0.severity, $0.title) > ($1.severity, $1.title) }

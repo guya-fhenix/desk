@@ -74,15 +74,19 @@ import Testing
         #expect(NudgeEngine.nudges(input(mine: [free])).map(\.kind) == [.readyToMerge])
     }
 
-    /// A review asked on a PR opened an hour ago is notified at once, as one on an older PR is; its age only colours it.
-    @Test func aFreshReviewRequestIsNotified() throws {
-        let fresh = Fixtures.pr(number: 8, head: "h", author: "alice", created: Fixtures.t0.addingTimeInterval(-3_600))
-        let old = Fixtures.pr(number: 9, head: "i", author: "alice", created: Fixtures.t0.addingTimeInterval(-3 * 86_400))
-        let nudges = NudgeEngine.nudges(input(reviews: [fresh, old])).filter { $0.kind == .reviewRequested }
-        #expect(nudges.map(\.severity) == [.warning, .info])
-        #expect(nudges.allSatisfy { $0.notifies })
-        // Info of any other kind still is not.
-        #expect(!Nudge(id: "x", kind: .ciFailed, severity: .info, title: "", detail: "").notifies)
+    /// A review asked of you by name is a warning, which notifies, from the start. One asked only of your team stays info
+    /// for its PR's first day, and is a warning after.
+    @Test func aReviewAskedByNameNotifiesAtOnce() {
+        let hourAgo = Fixtures.t0.addingTimeInterval(-3_600)
+        var byName = Fixtures.pr(number: 8, head: "h", author: "alice", created: hourAgo)
+        byName.requestedReviewers = ["me"]
+        let team = Fixtures.pr(number: 10, head: "j", author: "alice", created: hourAgo)
+        let oldTeam = Fixtures.pr(number: 9, head: "i", author: "alice", created: Fixtures.t0.addingTimeInterval(-3 * 86_400))
+        let severities = Dictionary(uniqueKeysWithValues: NudgeEngine.nudges(input(reviews: [byName, team, oldTeam]))
+            .filter { $0.kind == .reviewRequested }.map { ($0.url ?? "", $0.severity) })
+        #expect(severities[byName.url] == .warning)
+        #expect(severities[team.url] == .info)
+        #expect(severities[oldTeam.url] == .warning)
     }
 
     /// A request that comes back after you reviewed is a new nudge, not one already delivered; someone else's review is not.

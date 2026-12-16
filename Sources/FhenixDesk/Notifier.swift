@@ -14,6 +14,7 @@ final class Notifier {
     /// What a click on a notification does with its url: the model opens it on its screen in the window.
     static var onShow: ((String) -> Void)?
     private static let retention: TimeInterval = 30 * 86_400
+    private static let notifiedKinds: Set<NudgeKind> = [.ciFailed, .changesRequested, .newThreads, .readyToMerge, .needsRebase, .reviewRequested]
 
     private let support: AppSupport
     private var delivered: [String: Date]
@@ -66,7 +67,7 @@ final class Notifier {
         // A run without a bundle posts nothing, and must not mark nudges seen in the file the installed app reads.
         guard let center else { return [] }
         let now = Date()
-        let fresh = nudges.filter { delivered[$0.id] == nil && $0.notifies }
+        let fresh = nudges.filter { delivered[$0.id] == nil && Self.notifiedKinds.contains($0.kind) && ($0.severity >= .warning || $0.kind == .readyToMerge) }
         for nudge in fresh {
             delivered[nudge.id] = now
             guard post, !quiet(nudge) else { continue }
