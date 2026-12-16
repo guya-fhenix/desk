@@ -55,8 +55,9 @@ sidebar, white details columns, small uppercase section labels, Instrument Sans 
 Appearance picks System, Light or Dark, and the accent (indigo, teal, violet or graphite); both apply at once. The
 fonts ship inside the app, with their licences (SIL Open Font License) in `Resources/Fonts`.
 
-The sidebar has the app's mark, Search (⌘K), and Focus, Tasks, Reviews and Jira, each with a count of the rows it opens
-on (Focus counts its items at Now and Next). ⌘1 to ⌘4 pick a screen. The sidebar collapses with its toggle or
+The sidebar has the app's mark, Search (⌘K), and Tasks, Focus, Reviews and Jira, each with a count of the rows it opens
+on (Tasks counts what needs you and the reviews asked of you, Focus its items at Now and Next). ⌘1 to ⌘4 pick a screen,
+and the window opens on Tasks. The sidebar collapses with its toggle or
 View → Show/Hide Sidebar (⌃⌘S). At its foot, the Master block is the master session: under its name, whether one runs (not
 running, starting, running, restarting), and no more; it opens the Master
 screen, or Start starts a master. Desk never says what a session is doing, or what the master or a worker asked you:
@@ -69,7 +70,7 @@ every six hours; without access to the repo, it never shows.
 
 Under the status block, your GitHub login and which accounts are signed in open Settings (⌘,).
 
-Reviews and Jira are a list with a details column on the right; Tasks is a page of task cards and Focus a page of cards,
+Reviews and Jira are a list with a details column on the right; Tasks is a page of task lines and Focus a page of cards,
 both described below. The arrow keys, or J and K, walk the rows; in Reviews and Jira a click selects one and the
 details column shows it in full, with its presses at the foot. Return, → or a double-click opens the row's page in place of the list;
 the page's breadcrumb, ← or Go → Back (⌘[) returns to the list with the row still selected. M shows the master in iTerm.
@@ -89,7 +90,7 @@ of yours waits until its PR is a day old, so a teammate can take it first.
 
 ## Focus
 
-The window opens on Focus, today's date beside its title: everything of yours on one page. How large an item is drawn
+Focus (⌘2) has today's date beside its title: everything of yours on one page. How large an item is drawn
 is all the page says about how much it matters, and an item only grows or shrinks. On the left, **Now** as large cards
 (with the PR's facts and its press) and **Next** as medium ones; on the right, **Can wait** as small items and
 **Background** as quiet ones. Every item, at any size, shows what it is, its name, its title and a line of detail (a
@@ -139,27 +140,35 @@ investigation of errors in the cloud (named after the session), or from a PR wit
 root). A ticket's task holds every open PR of yours that names it, in any repo, and the PRs stacked on them; a worker
 that opens a PR with no key keeps it in its own task. Nothing of it is stored: every refresh works it out again.
 
-Open shows each task as a card, Merged lists your PRs merged in the last month; ⌃Tab and ⌃⇧Tab flip between the two.
-The cards that have a PR waiting on a press of yours (a conflict, red CI, changes requested, an open thread, or ready to
-merge) come first under **Your move**, the rest under **Other tasks**, each most recently moved first; with nothing your
-move there are no labels. Your move goes by the PRs' state on GitHub alone, whatever a session is doing.
+Tasks is the screen Desk opens on (⌘1). Open lists your tasks, a line each; Merged lists your PRs merged in the last
+month; ⌃Tab and ⌃⇧Tab flip between the two. The header counts what needs you, what is in progress and what is idle.
+Open reads down in four sections, each most recently moved first:
 
-A card's head has an icon for what the task started from, in its colour (Jira's mark in blue for a ticket, a teal
-terminal for a session, GitHub's PR icon for a PR: green while open, grey and dashed for a draft), its key, a chip for
-where its PRs stand (Your move or Ready to merge by the same rule as the sections, else Draft or In review; Investigating
-or Planning with no PR yet), its worker's name with Show
-in iTerm, Open in Jira for a ticket, and how long since it moved. Under them its title, on one line (hover for all of it
-and the ticket's first line), and a line saying what it is: who requested changes, the ticket's status and priority,
-how many PRs, and what it depends on (someone else's open PR, or a branch no open PR opens). A task has no page: its
-card is all of it.
+- **Needs you**: a task the master has a question open on (asks.json), one with a session asking you something, one
+  with a PR yours to fix (a conflict, red CI, changes requested, an open thread) or to merge, or one with a draft that
+  passed its self-review, to mark ready. The weekly review learning pass joins it while it is due or started, with its
+  Start or Open.
+- **Reviews for you**: the PRs asked of you that wait on your review, within the Reviews screen's own filters, a
+  stack's or a ticket's PRs on one line. Review starts its session (several PRs ask for notes first), Show brings a
+  running one forward, and a click opens its page. The first five show; All reviews → opens the Reviews screen.
+- **In progress**: a session at work, or PRs waiting on reviewers.
+- **Idle**, folded until you open it: everything else, such as a draft not self-reviewed with no session at work, or a
+  finished session with no PR.
 
-The task's PRs are rows in its card, base first, each stacked one with ↳. A task that is a PR has its row first, under
-a head with its title. Each row leads with the PR's title, and under it its name, branches, size and ticket, then its
-open threads and a branch to fix (conflicts, behind its base, or its base merged) in colour when there are any. On the
-right three columns say in words its self-review (the `local-reviewed` label), its CI, and its review (approved, the
-review gate's count of approvals, changes requested, or waiting), so they line up down the page; then when the PR last
-moved. A click on a row opens the PR's page. J, K and the arrows walk heads and PRs alike, and Return or → opens a PR's
-page. Focus's large cards of your PRs show the same facts.
+A task's line has an icon for what it started from (Jira's mark in blue for a ticket, a teal terminal for a session,
+GitHub's PR icon for a PR: green while open, grey and dashed for a draft), its key, its title cut to the first sentence,
+and on the right one phrase saying what it waits on, then how long since it moved. The phrase is the master's question,
+a session asking, or its most urgent PR's state (Conflicts, CI failed, Changes requested, an open thread, Ready to merge,
+Draft · self-reviewed, Waiting on review with its approvals), naming the PR when the task has several; red for a fix,
+green for a merge, the accent for a question or a draft to mark ready, quiet for what waits on others. Hover for the
+whole title and what the task is; Show in iTerm appears on its worker's task while the line is hovered or selected.
+
+A task that is one PR is that PR's line alone. A task with several has its PRs a line each under it, stacked ones with
+↳. Under Needs you the PRs that need you show and the rest fold into one line ("2 more waiting on review: #1219 · #1221");
+elsewhere a task's line folds them all. A press on the fold line, or on the task's line, shows or folds them. A PR's
+line says its state in the same words and colours; hover for its self-review, CI, review, threads, branch and size, all
+of which its page and Focus's large cards show in full. A click on a PR's line opens its page. J, K and the arrows walk
+every line, Return or → opens it, and R reviews the selected review.
 
 Your PR's page leads with a back button (or ←) and a breadcrumb to Tasks, its title, which you can edit while it is
 open, and a line led by a badge for where it stands, with its number, branches and size. On the right: Ready for
@@ -359,6 +368,7 @@ your decisions, was stopped or failed has finished nothing, and the pass stays d
   card under Next, with Open (its session in iTerm) and Start again, which asks first, then stops and removes that
   session and starts a new run, for one that hangs or was closed. Desk sets the card's level, not the master's ranking, and nothing
   dismisses it. It counts in the Focus number.
+- **Tasks**: a line under Needs you while a run is due or started and not finished, with Start or Open.
 - **Sidebar**: a Review learning card over the master, there whatever the pass's state: Due, Started, or Done with the next due date.
   Its press is Start, Open, or Report, which opens the last finished run's `report.md`.
 - **Menu bar**: the first entry under Needs you while the pass waits on you.

@@ -208,20 +208,37 @@ struct ReviewLearningSidebarCard: View {
         .help(model.reviewLearningError ?? "The weekly review learning pass for cofhe: \(status?.detail() ?? "due 7 days after the last finished run")")
     }
 
-    private var pill: String? {
-        switch model.reviewLearning {
-        case .due: return "Start"
-        case .running: return "Open"
-        case .upToDate: return "Report"
-        case nil: return nil
+    private var pill: String? { model.reviewLearning?.pressTitle }
+
+    private func press() { model.pressReviewLearning() }
+}
+
+extension ReviewLearning.Status {
+    /// Due, or started and not finished: Tasks lists it under Needs you while it is.
+    var wantsYou: Bool {
+        switch self {
+        case .due, .running: return true
+        case .upToDate: return false
         }
     }
 
-    private func press() {
-        switch model.reviewLearning {
-        case .due: model.startReviewLearning()
-        case .running: model.openReviewLearning()
-        case .upToDate: model.openReviewLearningReport()
+    /// Its one press: Start while a run is due, Open while one is started and not finished, Report once one has finished.
+    var pressTitle: String {
+        switch self {
+        case .due: return "Start"
+        case .running: return "Open"
+        case .upToDate: return "Report"
+        }
+    }
+}
+
+extension AppModel {
+    /// The pass's one press, as `pressTitle` names it.
+    func pressReviewLearning() {
+        switch reviewLearning {
+        case .due: startReviewLearning()
+        case .running: openReviewLearning()
+        case .upToDate: openReviewLearningReport()
         case nil: break
         }
     }
