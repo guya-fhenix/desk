@@ -132,10 +132,10 @@ card is all of it.
 
 The task's PRs are rows in its card, base first, each stacked one with ↳, and they carry the card's weight. A task that
 is a PR has its row first, under a head with its title. Each row has an edge in the colour of a press of yours (red to
-fix, green to merge, the accent for a self-reviewed draft to mark ready; none while it waits on others), leads with the
-PR's title, and under it its name, branches, size and ticket, then its open threads and a branch to fix (conflicts,
-behind its base, or its base merged) in colour when there are any. On the right, the badge its page leads with says
-what it waits on (CI failed, Ready to merge, Waiting on review, a draft…), then three columns say in words its
+fix, green to merge, the accent for a self-reviewed draft to mark ready; none while it waits on others), and leads with the
+badge its page leads with, saying what it waits on (CI failed, Ready to merge, Waiting on review, a draft…), then the
+PR's title; under them its name, branches, size and ticket, then its open threads and a branch to fix (conflicts,
+behind its base, or its base merged) in colour when there are any. On the right three columns say in words its
 self-review (the `local-reviewed` label), its CI, and its review (approved, the review gate's count of approvals,
 changes requested, or waiting), so they line up down the page; then when the PR last moved. A click on a row opens the
 PR's page. J, K and the arrows walk heads and PRs alike, and Return or → opens a PR's page.

@@ -457,10 +457,10 @@ private struct TaskCardHead: View {
     }
 }
 
-/// One PR on its task's card, the card's weight: an edge in the colour of whose move it is, its title over its name,
-/// branches and size, with its open threads and a branch to fix in colour; then what it waits on, as the pill its page
-/// leads with; its self-review, CI and review in words, each in a column of its own so they line up down the screen; its
-/// session's marks; and when it last moved. A stack reads top-down: a PR stacked on another follows it with a turn, and a
+/// One PR on its task's card, the card's weight: an edge in the colour of whose move it is, what it waits on as the
+/// pill its page leads with, then its title, over its name, branches and size, with its open threads and a branch to fix
+/// in colour; then its self-review, CI and review in words, each in a column of its own so they line up down the
+/// screen; its session's marks; and when it last moved. A stack reads top-down: a PR stacked on another follows it with a turn, and a
 /// root notes a parent that is not on the card. A click opens its page.
 struct PullRequestRow: View {
     var row: StackedPullRequest
@@ -476,8 +476,13 @@ struct PullRequestRow: View {
         HStack(spacing: 12) {
             PRMark(pr: pr).frame(width: 16)
             VStack(alignment: .leading, spacing: 2) {
-                if showsTitle {
-                    Text(pr.title).scaled(AppTextStyle(size: 14.5, weight: selected ? .semibold : .medium)).lineLimit(1)
+                // The pill leads the line, not a column of its own: a column wide enough for "Draft · not self-reviewed"
+                // left the title too little room, and pushed the cards past a default-sized window.
+                HStack(spacing: 8) {
+                    TaskStatePill(pr: pr)
+                    if showsTitle {
+                        Text(pr.title).scaled(AppTextStyle(size: 14.5, weight: selected ? .semibold : .medium)).lineLimit(1)
+                    }
                 }
                 HStack(spacing: 6) {
                     HStack(spacing: 0) {
@@ -485,8 +490,9 @@ struct PullRequestRow: View {
                         Text(verbatim: " · " + line(pr)).lineLimit(1)
                         // Not the one the badge says already: "1 open thread" twice on a line is one too many.
                         ForEach(Array(facets.flags.filter { $0.row != RowState.of(pr).title }.enumerated()), id: \.offset) { _, flag in
-                            Text(verbatim: " · " + (flag.row ?? flag.words)).fontWeight(.medium)
-                                .foregroundStyle(PullRequestFacets.color(flag.tone)).fixedSize().help(flag.words)
+                            // Truncated last, after the branches and size, never pushing the card wider than the window.
+                            Text(verbatim: " · " + (flag.row ?? flag.words)).fontWeight(.medium).lineLimit(1)
+                                .foregroundStyle(PullRequestFacets.color(flag.tone)).layoutPriority(1).help(flag.words)
                         }
                     }
                     .scaled(.code)
@@ -495,8 +501,6 @@ struct PullRequestRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // A fixed column, so the pills line up down the screen; it holds the longest, "Draft · not self-reviewed".
-            TaskStatePill(pr: pr).scaledFrame(width: 196, alignment: .leading)
             facets
             // The marks keep their width on every row, so the ages line up down the screen.
             Color.clear.frame(width: 14, height: 14).overlay { SessionMarks(pr: pr, model: model) }
