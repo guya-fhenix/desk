@@ -3,16 +3,20 @@ import Foundation
 /// A question the master session has open for the person, as the coordinate-tasks skill keeps them in `asks.json`.
 public struct MasterAsk: Codable, Sendable, Hashable, Identifiable {
     public var id: String
-    /// The task it is about: a ticket key or a worker's name.
-    public var task: String
+    /// The task it is about: a ticket key or a worker's name. A review ask has none, only `pr`. Optional because a
+    /// required one failed the whole file on a single review ask, and Desk read no asks at all.
+    public var task: String?
     public var worker: String?
+    /// A review ask's PR, `owner/name#number`: a review someone asked of the person.
+    public var pr: String?
     public var text: String
     public var askedAt: Date?
 
-    public init(id: String, task: String, worker: String? = nil, text: String, askedAt: Date? = nil) {
+    public init(id: String, task: String? = nil, worker: String? = nil, pr: String? = nil, text: String, askedAt: Date? = nil) {
         self.id = id
         self.task = task
         self.worker = worker
+        self.pr = pr
         self.text = text
         self.askedAt = askedAt
     }

@@ -57,9 +57,10 @@ final class Notifier {
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
-    /// Marks every current nudge as seen. Posts a notification only when `post` is true, so
-    /// nudges that exist before all sources report once never fire. Returns the ones it posted, which go to the master
-    /// as events too.
+    /// Marks every current nudge as seen and returns the ones new since the last call, which go to the master as events.
+    /// Posts a notification for them only when `post` is true, so nudges that exist before all sources report once never
+    /// fire, and none fires while notifications are off. The master gets them either way: returning only the posted ones
+    /// left the master without events whenever notifications were off.
     @discardableResult
     func deliver(_ nudges: [Nudge], post: Bool) -> [Nudge] {
         // A run without a bundle posts nothing, and must not mark nudges seen in the file the installed app reads.
@@ -81,7 +82,7 @@ final class Notifier {
         // The review learning banner's record stays: forgotten, it would post again while the pass is still due.
         delivered = delivered.filter { $0.value > cutoff || $0.key.hasPrefix(Self.reviewLearningKey) }
         try? support.save(delivered, to: Self.deliveredFile)
-        return post ? fresh : []
+        return fresh
     }
 }
 

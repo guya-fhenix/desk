@@ -252,7 +252,7 @@ public struct DeskState: Sendable {
         )).filter { !dismissedMoves.contains($0.moveKey) }
         nudges = NudgeEngine.nudges(NudgeInput(
             now: now, login: login, config: config, mine: mine, reviewRequests: reviewRequests,
-            mergedHeadsByRepo: Linker.mergedHeadsByRepo(merged), sessions: claudeJobs, ticketKeys: ticketKeys
+            mergedHeadsByRepo: Linker.mergedHeadsByRepo(merged)
         ))
         tasks = Linker.tasks(
             mine: mine, allOpen: openAll, merged: merged, ticketKeys: ticketKeys, tickets: tickets, sessions: claudeJobs,
@@ -261,7 +261,7 @@ public struct DeskState: Sendable {
     }
 
     /// The tasks the master has a question open on.
-    public var askedTasks: Set<String> { Set(asks.map(\.task)) }
+    public var askedTasks: Set<String> { Set(asks.compactMap(\.task)) }
 
     /// The task one of your PRs belongs to.
     public func task(for pr: PullRequest) -> WorkTask? { tasks.first { $0.pullRequests.contains { $0.url == pr.url } } }

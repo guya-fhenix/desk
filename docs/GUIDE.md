@@ -318,14 +318,15 @@ PRs as drafts, self-reviews them and recommends a fix for each finding, fixes th
 other people will see: marking ready, replies posted as you, filing a ticket, merging. It reports to the master, and the
 master asks you, one line each, in its pane, and keeps the open questions in `asks.json`. Desk reads that file only
 for what it writes back to the master: who a task waits on in `graph.json`, and which finished session's task stays
-listed. It shows none of it.
+listed, both by each question's `task`; a review ask has a `pr` and no task. It shows none of it.
 
 Desk feeds the master through two files in its folder. `graph.json` holds the tasks, their PRs and their workers, and
 for a task on a ticket of yours whether that ticket is in the active sprint or the backlog (`placement`), rewritten once
-every source has answered and whenever the tasks change. `events.jsonl` gets one line for each nudge Desk
-notifies you about (CI failed, a conflict or a base to rebase onto, changes requested, new review threads, ready to
-merge, a review asked of you), which the master routes to the task's worker or to you. Only the installed app writes events: a build without a
-bundle sends no notifications.
+every source has answered and whenever the tasks change. `events.jsonl` gets one line for each new nudge
+(CI failed, a conflict or a base to rebase onto, changes requested, new review threads, ready to merge, a review asked
+of you), whether or not Settings → General turns notifications off, and a PR ready to merge whether or not a worker
+carries it. The master routes each to the task's worker or to you. Only the installed app writes events: a build
+without a bundle sends no notifications.
 
 Settings → Master shows whether the master runs and where, the folders it also sees (your repo roots until you list
 others; written to the master folder's `.claude/settings.json`, for the next time it starts), whether Desk sends it

@@ -6,15 +6,11 @@ public enum NudgeKind: String, Codable, Sendable {
     /// a reply. Most reviewers only ever comment, so changes requested alone misses them.
     case newThreads
     case reviewRequested
-    /// A flow stage that moves only when you press something.
-    case flowWaiting
-    /// A flow's session is asking you something.
-    case sessionNeedsYou
 
     /// Which screen handles this one.
     public var screen: NudgeScreen {
         switch self {
-        case .ciFailed, .changesRequested, .newThreads, .readyToMerge, .needsRebase, .flowWaiting, .sessionNeedsYou:
+        case .ciFailed, .changesRequested, .newThreads, .readyToMerge, .needsRebase:
             return .pullRequests
         case .reviewRequested: return .reviews
         }
@@ -38,18 +34,13 @@ public struct Nudge: Codable, Sendable, Hashable, Identifiable {
     public var title: String
     public var detail: String
     public var url: String?
-    /// The flow's session, for a nudge about one: a session that has not opened its PR yet has no url to go by.
-    public var jobId: String?
 
-    public init(
-        id: String, kind: NudgeKind, severity: NudgeSeverity, title: String, detail: String, url: String? = nil, jobId: String? = nil
-    ) {
+    public init(id: String, kind: NudgeKind, severity: NudgeSeverity, title: String, detail: String, url: String? = nil) {
         self.id = id
         self.kind = kind
         self.severity = severity
         self.title = title
         self.detail = detail
         self.url = url
-        self.jobId = jobId
     }
 }

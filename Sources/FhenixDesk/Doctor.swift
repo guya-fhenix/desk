@@ -92,7 +92,7 @@ enum Doctor {
         print("session: \(state.master.map { "\($0.name) \($0.id), \($0.status)" } ?? "not started")  events: \(config.sendEvents ? "on" : "off")  plugins: \(config.pluginDir.isEmpty ? "installed" : config.pluginDir)")
         print("sees: \(config.masterFolderList.joined(separator: ", "))")
         print("\(state.asks.count) question\(state.asks.count == 1 ? "" : "s") open")
-        for ask in state.asks { print("  \(pad(ask.task, 26)) \(ask.text)") }
+        for ask in state.asks { print("  \(pad(ask.task ?? ask.pr ?? "", 26)) \(ask.text)") }
 
         // Worked out here as the app does on every refresh, and as graph.json gets it: nothing of it is saved.
         section("Tasks (\(state.tasks.count))")
