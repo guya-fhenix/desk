@@ -28,12 +28,13 @@ public struct ReviewGroup: Sendable, Equatable, Identifiable {
 }
 
 extension DeskService {
-    /// What a review session is told on top of its own instructions: that the diff is beside it, and how the lines
-    /// picked there reach it. Nothing in it lets the session move the diff: where the reviewer reads is theirs to choose.
+    /// What a review session is told on top of its own instructions: that the reviewer may read the diff in Desk, and
+    /// how the lines picked there reach it. Nothing in it lets the session move the diff: where the reviewer reads is
+    /// theirs to choose.
     public static func groupDiffInstructions(for pullRequests: [PullRequest]) -> String {
         """
-        Fhenix Desk shows the diff of the PR you are on beside you: \(pullRequests.map(\.url).joined(separator: ", ")). \
-        Lines the reviewer selects in the diff arrive pasted into your input, with their PR, path and line numbers.
+        The reviewer may open the diff of these PRs in Fhenix Desk: \(pullRequests.map(\.url).joined(separator: ", ")). \
+        Lines they select there arrive pasted into your input, with their PR, path and line numbers.
         """
     }
 

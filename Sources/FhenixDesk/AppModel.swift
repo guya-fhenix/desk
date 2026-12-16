@@ -1007,46 +1007,60 @@ final class AppModel {
     /// `review-teammate-task`.
     func canReviewTogether(_ pr: PullRequest) -> Bool { state.reviewSkill(for: pr)?.groupReview == true }
 
-    /// Shows a PR's diff on the Reviews screen: how the review screen moves between the PRs of a group.
-    func showInReview(_ pr: PullRequest) {
+    /// The PRs the diff moves between when no review of them has started: the queue group Diff was pressed on.
+    private var diffGroup: [PullRequest] = []
+
+    /// The PRs a PR's diff lists to move between: its review's, else the queue group it was opened from, else itself.
+    func diffParts(for pr: PullRequest) -> [PullRequest] {
+        reviewGroup(for: pr)?.pullRequests ?? (diffGroup.contains { $0.url == pr.url } ? diffGroup : [pr])
+    }
+
+    /// Diff's press: a PR's diff in place of its page on whichever screen shows it, with `group`, its stack's or its
+    /// ticket's PRs, to move between. The review itself is the session's; the diff is there to read here if you want.
+    func openDiff(_ pr: PullRequest, among group: [PullRequest] = []) {
+        diffGroup = group
         reviewing = pr.url
         loadDiff(pr)
+    }
+
+    /// Shows a PR's diff on the Reviews screen: how the review screen moves between the PRs of a group.
+    func showInReview(_ pr: PullRequest) {
+        openDiff(pr, among: diffGroup)
         showingSettings = false
         pendingTab = .reviews
         selectPullRequest = pr.url
     }
 
     /// Review together: one regular Claude session on `review-teammate-task` for every PR picked, from any repos and
-    /// authors, told your notes, and the first one's diff beside it. It starts in the first PR's clone with the others'
-    /// clones added, on the plugin folder when one is set; the same PRs again open the session already running.
+    /// authors, told your notes. It starts in the first PR's clone with the others' clones added, on the plugin folder
+    /// when one is set; the same PRs again open the session already running. iTerm comes forward and Desk stays where
+    /// it is: the review is the session's, so the diff opens only on Diff's press.
     func startReview(_ picked: [PullRequest], notes: String) {
         let prs = ReviewGroup.ordered(picked, parents: state.stackParents)
         guard let first = prs.first else { return }
         let group = ReviewGroup(pullRequests: prs, notes: notes)
-        for pr in prs {
-            sessionErrors[pr.url] = nil
-            loadDiff(pr)
-        }
+        for pr in prs { sessionErrors[pr.url] = nil }
+        // On every PR of the review: whichever of them the screen shows, the press that failed says why.
+        func fail(_ message: String) { for pr in prs { sessionErrors[pr.url] = message } }
         reviewGroups.removeAll { $0.id == group.id }
         reviewGroups.append(group)
-        showInReview(first)
         let tab = Self.groupTab(group)
         if panes.contains(tab) {
             present(PaneSpec(key: tab, name: "review"), command: "true")
             return
         }
         guard let claude = config.resolvedClaudePath else {
-            sessionErrors[first.url] = DeskError.claudeNotFound.description
+            fail(DeskError.claudeNotFound.description)
             return
         }
         guard let repo = state.localRepo(for: first) else {
-            sessionErrors[first.url] = "No clone of \(first.repo) here: the review session starts in the repository's checkout."
+            fail("No clone of \(first.repo) here: the review session starts in the repository's checkout.")
             return
         }
         // Read again here rather than from the last scan, so a plugin updated a moment ago counts.
         guard ClaudePlugins.reviewSkill(pluginDir: config.pluginDir).groupReview else {
-            sessionErrors[first.url] = "A review session needs the \(ClaudePlugins.reviewTeammateTask) skill: fhenix-workflow 1.0, "
-                + "or a plugin folder that has it in Settings → Master → Load plugins from."
+            fail("A review session needs the \(ClaudePlugins.reviewTeammateTask) skill: fhenix-workflow 1.0, "
+                + "or a plugin folder that has it in Settings → Master → Load plugins from.")
             return
         }
         var others: [String] = []
@@ -1064,12 +1078,10 @@ final class AppModel {
         )
     }
 
-    /// Start review on a teammate's PR: a review of one on `review-teammate-task`, with its diff on the Reviews screen, or
-    /// the session already running for it.
+    /// Review on a teammate's PR: a review of it alone on `review-teammate-task`, with no notes (you give them in the
+    /// session), or the session already running for it.
     func startReview(_ pr: PullRequest) {
         sessionErrors[pr.url] = nil
-        reviewing = pr.url
-        loadDiff(pr)
         if runningReviewTab(pr) != nil {
             showReview(pr)
             return

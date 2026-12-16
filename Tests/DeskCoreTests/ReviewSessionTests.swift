@@ -22,7 +22,7 @@ import Testing
     }
 
     /// A review of one PR is a group of one, on review-teammate-task. The session gets no command it may run without
-    /// asking and no way to move the diff: it is only told the diff is there, and the prompt goes last.
+    /// asking and no way to move the diff: it is only told the reviewer may open it in Desk, and the prompt goes last.
     @Test func theSessionCannotMoveTheDiffAndThePromptGoesLast() {
         let pr = Fixtures.pr(number: 1166, head: "chore/x")
         let arguments = DeskService.groupReviewArguments(ReviewGroup(pullRequests: [pr]), tickets: ["PRO-1 — Fix it"], otherClones: [], config: DeskConfig())

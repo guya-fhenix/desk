@@ -196,13 +196,15 @@ Needs a person chip. Drafts and bot PRs stay out of the queue altogether.
 
 The queue groups by task: a ticket's PRs, or a stack, under one line saying who wrote it, which repos and how many
 parts; lone PRs by one author in one repo share that line. The details column has the group's or PR's parts with their
-size and checks, the review skill, and Start review (R) or, while its session runs, Show in iTerm. Tick any rows (X), or
+size and checks, the review skill, Diff, and Review (R) or, while its session runs, Show in iTerm. Tick any rows (X), or
 a group's tick for all its parts, from any repos and authors; the bar at the foot says how many and from how many repos,
 and **Review together** (R) opens a sheet that asks for notes (what
 to focus on, what to check, what you already know) and starts one review session for all of them, on the
-fhenix-workflow `review-teammate-task` skill, in the first PR's clone with the others' clones added. **Start review** on one
-PR asks for notes the same way. Where the skill is not there, from the plugin folder or the installed plugin, the ticks
-stay hidden and Start review says what to install.
+fhenix-workflow `review-teammate-task` skill, in the first PR's clone with the others' clones added. **Review** on a group
+of several PRs (a stack, a ticket's) asks for notes the same way. **Review** on one PR starts its session at once, with
+no sheet: tell it your notes there, or pick Review with Notes… from the row's menu, or from Review's own on a review page.
+Where the skill is not there, from the plugin folder or the installed plugin, the ticks stay hidden and Review says what
+to install.
 
 The review is yours. By the time a PR is ready, the author's self-review and CodeRabbit have run the review checklist on
 it. What is left is the person's part: does it do what the ticket asks, is the approach right, is the risk tier right,
@@ -211,7 +213,9 @@ deploys, production) that the diff alone does not show. The session summarizes t
 questions with where to look, follows your notes, and posts the comments and the verdicts you decide on, each PR's
 together.
 
-The review swaps the page for the diff; the session runs in a window of its own in iTerm. The group's PRs sit above the
+Review never leaves the screen you are on: the session runs in a window of its own in iTerm, which comes forward, and
+the review happens there. Review on Focus's cards and on a review page does the same. **Diff**, in the details column
+and on a review page, swaps the page for the PR's diff, to read here if you want to. The group's PRs sit above the
 diff, base first, to move between them, with your notes under them. While the diff shows, the sidebar folds away to give
 the code the room; it comes back as it was when you leave the diff, and ⌃⌘S shows it in between. The file you are in
 stays pinned at the top, and the menu at the top, "File 2 of 4 · contracts/ACL.sol", lists every file with its +/− counts
@@ -238,7 +242,7 @@ tmux's control mode (`tmux -CC attach -t desk`), so the panes are native iTerm s
 closing iTerm leaves every session running.
 
 Desk makes the layout the first time you ask to see a session: the Master block's Open, a Show in iTerm on a page,
-Answer in iTerm, Start review. Then, on every scan of the sessions, it keeps the `agents` window to its two panes: one
+Answer in iTerm, Review. Then, on every scan of the sessions, it keeps the `agents` window to its two panes: one
 closed by hand comes back, and a master that restarted gets its new pane. A review's window is yours to close. Show
 in iTerm focuses the pane, or the review's window, and brings iTerm forward, opening a window on
 the layout when no terminal is attached, through AppleScript (macOS asks once to let Desk control iTerm). Before it

@@ -167,7 +167,7 @@ import Testing
                   {"scope": "\(scope)"\(project), "installPath": "\(path)", "version": "\(version)"}]}}
                 """)
         }
-        // No review skill at all: Start review stays off, and the note says what to get.
+        // No review skill at all: Review stays off, and the note says what to get.
         try installed(old, "0.7.0")
         let stale = ClaudePlugins.reviewSkill(home: home)
         #expect(stale == ReviewSkill(state: .noSkill, version: "0.7.0", missing: ["review-teammate-task"]))

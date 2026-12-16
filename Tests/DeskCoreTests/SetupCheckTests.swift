@@ -140,7 +140,7 @@ import Testing
         #expect(!inRepos.ok)
         #expect(inRepos.detail == "Installed only in 2 repos; Desk's sessions need it for your user.")
         #expect(inRepos.fixes.first?.command == "claude plugin install fhenix-workflow@fhenix --scope user")
-        // Installed, but no install has a review skill: Start review stays off, so it is flagged.
+        // Installed, but no install has a review skill: Review stays off, so it is flagged.
         let old = Data(#"{"plugins":{"fhenix-workflow@fhenix":[{"scope":"user","version":"0.7.0","installPath":"/nonexistent"}]}}"#.utf8)
         let stale = Setup.workflowPlugin(marketplaces: marketplaces, installed: old)
         #expect(!stale.ok)
