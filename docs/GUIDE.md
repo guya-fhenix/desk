@@ -84,7 +84,7 @@ A click on the menu bar item shows a popover: the master with Open, what needs y
 opening Desk on it), the sync line and Open Desk. When GitHub's last refresh
 failed, a banner says why with Retry, and the lists say how old they are. A right-click or Control-click shows the menu:
 open Desk, quit, your open PRs and the reviews that need you, each opening its page. A nudge also comes as a macOS notification, unless Settings
-→ General turns them off.
+→ General turns them off. A review asked of you comes as one when it is asked, however new its PR.
 
 ## Focus
 

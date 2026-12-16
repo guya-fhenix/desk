@@ -74,6 +74,17 @@ import Testing
         #expect(NudgeEngine.nudges(input(mine: [free])).map(\.kind) == [.readyToMerge])
     }
 
+    /// A review asked on a PR opened an hour ago is notified at once, as one on an older PR is; its age only colours it.
+    @Test func aFreshReviewRequestIsNotified() throws {
+        let fresh = Fixtures.pr(number: 8, head: "h", author: "alice", created: Fixtures.t0.addingTimeInterval(-3_600))
+        let old = Fixtures.pr(number: 9, head: "i", author: "alice", created: Fixtures.t0.addingTimeInterval(-3 * 86_400))
+        let nudges = NudgeEngine.nudges(input(reviews: [fresh, old])).filter { $0.kind == .reviewRequested }
+        #expect(nudges.map(\.severity) == [.warning, .info])
+        #expect(nudges.allSatisfy { $0.notifies })
+        // Info of any other kind still is not.
+        #expect(!Nudge(id: "x", kind: .ciFailed, severity: .info, title: "", detail: "").notifies)
+    }
+
     /// A request that comes back after you reviewed is a new nudge, not one already delivered; someone else's review is not.
     @Test func aReRequestIsANewNudge() {
         let asked = Fixtures.pr(number: 5, head: "e", author: "alice")
