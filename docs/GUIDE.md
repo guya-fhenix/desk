@@ -302,8 +302,8 @@ ticket, else the earliest one that links to it. **Show in iTerm** puts its pane 
 works whether the session is still running or has finished. With more than one, the arrow beside it lists them all, newest first. Interactive sessions
 never appear: nothing outside their own terminal can reach them.
 
-Desk reads every background session that is about a PR or a ticket, that its prompt names as the master, a worker or a
-review, or that runs in one of your tracked clones or in a repo root itself (Settings → Local clones), such as a plan
+Desk reads every background session that is about a PR or a ticket, that its prompt names as the master, a worker, a
+review or a review learning pass you started (it shows in Search, never as a task), or that runs in one of your tracked clones or in a repo root itself (Settings → Local clones), such as a plan
 across repos started in `~/Repos`; one in an untracked clone under a root stays out. It starts none of them itself,
 except the master and review sessions: the master starts the workers.
 

@@ -93,7 +93,7 @@ public enum SessionRole: String, Sendable, Codable {
         let prompt = intent ?? ""
         if prompt.contains("work-on-task") { return .worker }
         if prompt.contains("review-teammate-task") { return .review }
-        if prompt.contains("fhenix-workflow:review-learning") { return .learning }
+        if prompt.contains("review-learning") { return .learning }
         return .other
     }
 }
