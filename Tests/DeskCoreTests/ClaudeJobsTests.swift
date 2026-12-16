@@ -227,6 +227,11 @@ import Testing
         #expect(SessionRole.of(name: "notes", intent: "what does the coordinate-tasks skill do?") == .other)
         #expect(SessionRole.of(name: "master", intent: nil) == .master)
         #expect(SessionRole.of(name: "master-detection", intent: nil) == .other)
+        // The review learning pass, started by hand with or without the plugin's prefix, is a session of its own; a worker
+        // whose task mentions it is still a worker.
+        #expect(SessionRole.of(name: "review-learning", intent: "Use the review-learning skill for FhenixProtocol/cofhe") == .learning)
+        #expect(SessionRole.of(name: nil, intent: "Use the fhenix-workflow:review-learning skill for FhenixProtocol/cofhe") == .learning)
+        #expect(SessionRole.of(name: "fix", intent: "Use the fhenix-workflow:work-on-task skill: fix review-learning") == .worker)
 
         let home = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: home) }
