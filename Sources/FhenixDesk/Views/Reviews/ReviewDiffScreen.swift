@@ -69,7 +69,7 @@ struct ReviewDiffScreen: View {
     private var mono: Font { DiffType(scale: scale).mono }
 
     var body: some View {
-        let parts = model.reviewGroup(for: pr)?.pullRequests ?? [pr]
+        let parts = model.diffParts(for: pr)
         VStack(alignment: .leading, spacing: 0) {
             header(parts)
             HStack(spacing: 0) {

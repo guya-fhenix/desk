@@ -1005,17 +1005,25 @@ final class AppModel {
     /// `review-teammate-task`.
     func canReviewTogether(_ pr: PullRequest) -> Bool { state.reviewSkill(for: pr)?.groupReview == true }
 
-    /// The diff of a PR in the review queue, in place of its page on whichever screen shows it: Diff's press. Review no
-    /// longer opens it: the review is the session's, and the diff is there for whoever wants to read it here.
-    func openDiff(_ pr: PullRequest) {
+    /// The PRs the diff moves between when no review of them has started: the queue group Diff was pressed on.
+    private var diffGroup: [PullRequest] = []
+
+    /// The PRs a PR's diff lists to move between: its review's, else the queue group it was opened from, else itself.
+    func diffParts(for pr: PullRequest) -> [PullRequest] {
+        reviewGroup(for: pr)?.pullRequests ?? (diffGroup.contains { $0.url == pr.url } ? diffGroup : [pr])
+    }
+
+    /// Diff's press: a PR's diff in place of its page on whichever screen shows it, with `group`, its stack's or its
+    /// ticket's PRs, to move between. The review itself is the session's; the diff is there to read here if you want.
+    func openDiff(_ pr: PullRequest, among group: [PullRequest] = []) {
+        diffGroup = group
         reviewing = pr.url
         loadDiff(pr)
     }
 
     /// Shows a PR's diff on the Reviews screen: how the review screen moves between the PRs of a group.
     func showInReview(_ pr: PullRequest) {
-        reviewing = pr.url
-        loadDiff(pr)
+        openDiff(pr, among: diffGroup)
         showingSettings = false
         pendingTab = .reviews
         selectPullRequest = pr.url
@@ -1030,6 +1038,8 @@ final class AppModel {
         guard let first = prs.first else { return }
         let group = ReviewGroup(pullRequests: prs, notes: notes)
         for pr in prs { sessionErrors[pr.url] = nil }
+        // On every PR of the review: whichever of them the screen shows, the press that failed says why.
+        func fail(_ message: String) { for pr in prs { sessionErrors[pr.url] = message } }
         reviewGroups.removeAll { $0.id == group.id }
         reviewGroups.append(group)
         let tab = Self.groupTab(group)
@@ -1038,17 +1048,17 @@ final class AppModel {
             return
         }
         guard let claude = config.resolvedClaudePath else {
-            sessionErrors[first.url] = DeskError.claudeNotFound.description
+            fail(DeskError.claudeNotFound.description)
             return
         }
         guard let repo = state.localRepo(for: first) else {
-            sessionErrors[first.url] = "No clone of \(first.repo) here: the review session starts in the repository's checkout."
+            fail("No clone of \(first.repo) here: the review session starts in the repository's checkout.")
             return
         }
         // Read again here rather than from the last scan, so a plugin updated a moment ago counts.
         guard ClaudePlugins.reviewSkill(pluginDir: config.pluginDir).groupReview else {
-            sessionErrors[first.url] = "A review session needs the \(ClaudePlugins.reviewTeammateTask) skill: fhenix-workflow 1.0, "
-                + "or a plugin folder that has it in Settings → Master → Load plugins from."
+            fail("A review session needs the \(ClaudePlugins.reviewTeammateTask) skill: fhenix-workflow 1.0, "
+                + "or a plugin folder that has it in Settings → Master → Load plugins from.")
             return
         }
         var others: [String] = []

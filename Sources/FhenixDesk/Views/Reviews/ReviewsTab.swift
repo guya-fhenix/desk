@@ -180,9 +180,9 @@ struct ReviewsTab: View {
             }
             ReviewQueueDetails(group: current, selection: selection, model: model, onMe: onMe, anyPicked: !chosen.isEmpty) { url in
                 selection = url
-            } start: { startReview($0, at: $1) } diff: { pr in
+            } start: { startReview($0, at: $1) } diff: { group, pr in
                 open(pr.url)
-                model.openDiff(pr)
+                model.openDiff(pr, among: group.pullRequests)
             }
         }
     }
@@ -453,8 +453,8 @@ private struct ReviewQueueDetails: View {
     var anyPicked: Bool
     var select: (String) -> Void
     var start: (QueueGroup, PullRequest) -> Void
-    /// The selected PR's diff, in place of the list.
-    var diff: (PullRequest) -> Void
+    /// The selected PR's diff, in place of the list, with its group's PRs to move between.
+    var diff: (QueueGroup, PullRequest) -> Void
 
     var body: some View {
         DetailColumn(width: 360) {
@@ -526,7 +526,7 @@ private struct ReviewQueueDetails: View {
                     ? "Your draft review, in the PR's Files tab: edit or drop comments, then pick the verdict and submit"
                     : "The PR's Files tab on GitHub")
             Spacer(minLength: 0)
-            Button("Diff") { diff(pr) }
+            Button("Diff") { diff(group, pr) }
                 .buttonStyle(.desk)
                 .help("The PR's diff here, with its threads, to read and to copy lines from into the session")
             if model.reviewRunning(pr) {

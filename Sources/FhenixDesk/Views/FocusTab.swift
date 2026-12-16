@@ -389,6 +389,11 @@ private struct FocusCard: View {
                 let count = pr.pendingReview?.comments ?? 0
                 parts = [pr.author, "your draft, \(count) \(count == 1 ? "comment" : "comments"), not sent"]
             case .reviewAsked, .reviewTeam, .reviewOpen:
+                // A Review that failed says why here: it leaves the screen as it was, so nothing else would.
+                if let error = model.sessionErrors[pr.url] {
+                    parts = ["Couldn't start the review: \(error)"]
+                    break
+                }
                 parts = [pr.author, "+\(pr.additions) −\(pr.deletions)", pr.risk.map { "\($0) risk" }, "CI \(FocusTab.checks(pr))"]
             default:
                 let facts = PullRequestFacets(pr: pr, rebase: model.state.rebaseReason(pr)).facts
