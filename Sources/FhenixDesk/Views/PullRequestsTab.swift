@@ -483,7 +483,8 @@ struct PullRequestRow: View {
                     HStack(spacing: 0) {
                         StackRef(pr: pr, depth: row.depth, name: pr.taskRef).fixedSize()
                         Text(verbatim: " · " + line(pr)).lineLimit(1)
-                        ForEach(Array(facets.flags.enumerated()), id: \.offset) { _, flag in
+                        // Not the one the badge says already: "1 open thread" twice on a line is one too many.
+                        ForEach(Array(facets.flags.filter { $0.row != RowState.of(pr).title }.enumerated()), id: \.offset) { _, flag in
                             Text(verbatim: " · " + (flag.row ?? flag.words)).fontWeight(.medium)
                                 .foregroundStyle(PullRequestFacets.color(flag.tone)).fixedSize().help(flag.words)
                         }
