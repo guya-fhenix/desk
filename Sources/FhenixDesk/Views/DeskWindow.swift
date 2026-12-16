@@ -254,7 +254,7 @@ private struct AccountFooter: View {
 }
 
 /// A page a tab opens over its list: a PR's, by url. Each tab keeps a path of these, so Back, ⌘[ and ← return to the
-/// list with its row still selected. A task and a ticket have none: a task's card is all of it, and a ticket's details
+/// list with its row still selected. A task and a ticket have none: a task's line is all of it, and a ticket's details
 /// column.
 enum Route: Hashable {
     case pr(String)

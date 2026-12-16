@@ -2,7 +2,7 @@ import Foundation
 
 /// Where a task sits on the Tasks screen, which reads down from what needs you to what moves without you, then to what
 /// nothing moves. By the PRs' own state on GitHub, the master's open questions and whether a session runs or asks.
-public enum TaskSection: String, Sendable, CaseIterable {
+public enum TaskSection: Sendable {
     /// The master has a question open on it, a session of it asks you something, a PR of it is yours to fix or to merge,
     /// or a draft of it passed its self-review and waits for you to mark it ready.
     case needsYou
