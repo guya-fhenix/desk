@@ -30,8 +30,9 @@ struct PullRequestsTab: View {
     /// At most this many reviews show; All reviews → has the rest.
     static let reviewLines = 5
     static let foldPrefix = "fold:"
-    /// Idle's header: a line the keys stop on, whose press folds Idle or opens it.
-    static let idleID = "idle"
+    /// Idle's header: a line the keys stop on, whose press folds Idle or opens it. Prefixed as fold and review lines
+    /// are, so no task's id (a session's name) can be it.
+    static let idleID = "section:idle"
     static func reviewID(_ group: QueueGroup) -> String { "review:" + group.id }
 
     var body: some View {
@@ -197,14 +198,16 @@ struct PullRequestsTab: View {
                     .padding(EdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 6))
                     .background(selection == Self.idleID ? Theme.tint : Color.clear, in: RoundedRectangle(cornerRadius: 6))
                     .contentShape(Rectangle())
-                    .handCursor()
                     .onTapGesture { open(Self.idleID) }
+                    .handCursor()
+                    // Idle stays open while you search, so its press would change nothing: no hand, no button, no stop.
+                    .allowsHitTesting(search.isEmpty)
                     .id(Self.idleID)
                     .padding(.top, 8)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Idle, \(board.idle.count) \(board.idle.count == 1 ? "task" : "tasks")")
                     .accessibilityValue(idleShown ? "shown" : "folded")
-                    .accessibilityAddTraits(selection == Self.idleID ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAddTraits(search.isEmpty ? (selection == Self.idleID ? [.isButton, .isSelected] : .isButton) : [])
                     .accessibilityAction { open(Self.idleID) }
                     if idleShown { box { ForEach(board.idle) { task in taskLines(task, in: .idle) } } }
                 }
@@ -244,8 +247,8 @@ struct PullRequestsTab: View {
                     TaskLineRow(task: task, phrase: phrase(task, in: section), model: model, selected: selection == line.id,
                                 opens: task.pullRequests.count > 1 && section != .needsYou ? expanded.contains(task.id) : nil)
                 case .pullRequest(let row, let solo):
-                    TaskPullRequestRow(row: row, task: solo, ticketShown: task.origin == .ticket, phrase: solo.map { phrase($0, in: section) },
-                                       model: model, selected: selection == line.id)
+                    TaskPullRequestRow(row: row, task: solo, phrase: solo.map { phrase($0, in: section) }, model: model,
+                                       selected: selection == line.id)
                 case .fold(_, let prs, let open, let after):
                     FoldRow(pullRequests: prs, open: open, after: after, selected: selection == line.id)
                 }
@@ -377,9 +380,12 @@ struct PullRequestsTab: View {
     @ViewBuilder private func menu(_ id: String) -> some View {
         let pr = model.yourPullRequest(id)
         if let task = model.state.tasks.first(where: { $0.id == id || ($0.pullRequests.count == 1 && $0.pullRequests[0].url == id) }) {
-            if let worker = task.worker { Button("Show \(worker.name) in iTerm") { model.show(jobId: worker.id) } }
-            if task.origin == .ticket, let ticket = model.state.ticket(task.id) { Button("Open in Jira") { model.open(ticket.url) } }
-            if pr != nil, task.worker != nil || task.origin == .ticket { Divider() }
+            // The PR's menu has Show Session in iTerm already when its session is the task's worker.
+            let worker = task.worker.flatMap { worker in pr.flatMap { model.state.claudeJobs(for: $0).first?.id } == worker.id ? nil : worker }
+            let ticket = task.origin == .ticket ? model.state.ticket(task.id) : nil
+            if let worker { Button("Show \(worker.name) in iTerm") { model.show(jobId: worker.id) } }
+            if let ticket { Button("Open in Jira") { model.open(ticket.url) } }
+            if pr != nil, worker != nil || ticket != nil { Divider() }
         }
         if let pr { PullRequestMenu(pr: pr, model: model) }
     }
@@ -401,7 +407,7 @@ struct PullRequestsTab: View {
         }
         return ids(board.needsYou, .needsYou)
             + board.reviews.prefix(Self.reviewLines).map(Self.reviewID) + ids(board.inProgress, .inProgress)
-            + (board.idle.isEmpty ? [] : [Self.idleID]) + (idleShown ? ids(board.idle, .idle) : [])
+            + (board.idle.isEmpty || !search.isEmpty ? [] : [Self.idleID]) + (idleShown ? ids(board.idle, .idle) : [])
     }
 
     /// A task's lines. A task that is one PR is that PR's line alone. Any other leads with its own line; under Needs you
@@ -469,7 +475,7 @@ struct PullRequestsTab: View {
         if model.yourPullRequest(id) != nil {
             path.append(.pr(id))
         } else if id == Self.idleID {
-            showIdle.toggle()
+            if search.isEmpty { showIdle.toggle() }
         } else if id.hasPrefix(Self.foldPrefix) {
             expanded.formSymmetricDifference([String(id.dropFirst(Self.foldPrefix.count))])
         } else if let group = Self.board(tasks, model: model, filters: filters, search: search).reviews.first(where: { Self.reviewID($0) == id }),
@@ -663,7 +669,8 @@ private struct TaskLineRow: View {
         .onHover { hovered = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityValue(opens.map { $0 ? "pull requests shown" : "pull requests folded" } ?? "")
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        // Its press shows or folds its PRs; with fewer than two there is nothing to press.
+        .accessibilityAddTraits(AccessibilityTraits(task.pullRequests.count > 1 ? [.isButton] : []).union(selected ? .isSelected : []))
     }
 
     /// A session's request, or a ticket's title, cut to its first sentence: what a line has room for.
@@ -675,15 +682,12 @@ private struct TaskLineRow: View {
 }
 
 /// A PR's line: under its task's, its number and title; or, as a task's only PR, the task's own line, with the task's key
-/// for a ticket or a session. Its ticket's key and drift arrow where no line around it names the ticket. Then what it
-/// waits on, in the colour of whose move it is, and when it last moved. Its facts (self-review, CI, review, threads,
+/// for a ticket or a session, and its drift arrow for a ticket. Then what it waits on, in the colour of whose move it is, and when it last moved. Its facts (self-review, CI, review, threads,
 /// branch), and as a task's line the task's too, are in its tooltip, and in full on its page and on Focus's cards.
 private struct TaskPullRequestRow: View {
     var row: StackedPullRequest
     /// The task it is the only PR of, whose line it is; nil under its task's line.
     var task: WorkTask?
-    /// Its task is a ticket's, whose key leads its line or the task's line above it.
-    var ticketShown: Bool
     /// The task's phrase on the task's own line, which may be the master's question rather than the PR's state.
     var phrase: (text: String, tone: Color)?
     var model: AppModel
@@ -703,7 +707,6 @@ private struct TaskPullRequestRow: View {
             if let task, task.origin == .ticket { TicketMark(key: task.id, model: model, showsKey: false) }
             StackRef(pr: pr, depth: task == nil ? row.depth : 0, name: pr.taskRef).scaled(.code).foregroundStyle(Theme.quiet).fixedSize()
             Text(task?.origin == .ticket ? task?.title ?? pr.title : pr.title).lineLimit(1)
-            if !ticketShown { TicketMark(key: model.state.ticketKeys[pr.url]?.first, model: model) }
             Spacer(minLength: 8)
             if let worker = task?.worker, selected || hovered {
                 Button("Show in iTerm") { model.show(jobId: worker.id) }
@@ -771,7 +774,7 @@ private struct FoldRow: View {
         .background(selected ? Theme.tint : Color.clear)
         .handCursor()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(open ? "Hide \(pullRequests.count) pull requests" : "Show \(pullRequests.count) more pull requests")
+        .accessibilityLabel(open ? "Hide \(pullRequests.count) pull requests" : "Show \(pullRequests.count)\(after ? " more" : "") pull requests")
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }

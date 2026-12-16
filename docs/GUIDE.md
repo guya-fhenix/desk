@@ -167,8 +167,7 @@ for a ticket's task, Open in Jira.
 A task that is one PR is that PR's line alone, with the task's hover and right-click as well as the PR's. A task with
 several has its PRs a line each under it, stacked ones with ↳. Under Needs you the PRs that need you show and the rest
 fold into one line ("2 more waiting on review: #1219 · #1221"); elsewhere a task's line folds them all. A press on the
-fold line, or on the task's line, shows or folds them. A PR's line says its state in the same words and colours, with
-its ticket's key where no line around it names the ticket; hover for its self-review, CI, review, threads, branch and
+fold line, or on the task's line, shows or folds them. A PR's line says its state in the same words and colours; hover for its self-review, CI, review, threads, branch and
 size, all of which its page and Focus's large cards show in full. A click on a PR's line opens its page. J, K and the
 arrows walk every line, Idle's header too, Return or → opens it (or folds Idle), and R reviews the selected review.
 
