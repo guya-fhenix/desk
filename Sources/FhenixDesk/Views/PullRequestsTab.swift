@@ -1,10 +1,10 @@
 import DeskCore
 import SwiftUI
 
-/// Tasks, the screen Desk opens on: what needs you (the master's questions, your fixes and merges, drafts to mark ready),
-/// then the reviews asked of you, then the tasks in progress, and the idle ones folded away. A line a
-/// task, saying in one phrase what it waits on; its PRs a line each under it, those that need nothing of you folded. Or
-/// your PRs merged this month. A click or Return opens a PR's page; a task has no page.
+/// Tasks: your open tasks as cards, those with a PR that waits on a press of yours under Your move on top, the rest under
+/// them. A card's head says what the task is, which session works on it and what you can press; its PRs are rows under
+/// the head, their facts in words. Or your PRs merged this month. A click or Return opens a PR's page; a task has no page,
+/// its card is all of it.
 struct PullRequestsTab: View {
     /// Your open work, or the PRs merged in the last month.
     enum Scope { case open, merged }
@@ -19,56 +19,36 @@ struct PullRequestsTab: View {
     @State private var search = ""
     /// With Reduce Motion on, the list jumps to the selected row instead of sliding there.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The tasks whose PRs show in full, folded or not by a press on the task or its fold line.
-    @State private var expanded: Set<String> = []
-    /// Idle is folded until you open it, and opens by itself while you search or when Search lands on a task in it.
-    @State private var showIdle = false
-    /// Review with Notes…, or Review on several PRs: the sheet that asks for notes first.
-    @State private var request: ReviewRequest?
-    private var filters = ReviewFilters()
-
-    /// At most this many reviews show; All reviews → has the rest.
-    static let reviewLines = 5
-    static let foldPrefix = "fold:"
-    /// Idle's header: a line the keys stop on, whose press folds Idle or opens it. Prefixed as fold and review lines
-    /// are, so no task's id (a session's name) can be it.
-    static let idleID = "section:idle"
-    static func reviewID(_ group: QueueGroup) -> String { "review:" + group.id }
 
     var body: some View {
-        let board = Self.board(tasks, model: model, filters: filters, search: search)
-        let all = search.isEmpty ? board : Self.board(model.state.tasks, model: model, filters: filters)
+        let sections = Self.sections(tasks)
         let merged = self.merged
-        let shown = scope == .merged ? merged.map(\.url) : stops(board)
+        // Down the screen as it reads: each card's head, then the PRs in it.
+        let shown = scope == .merged ? merged.map(\.url) : sections.flatMap(\.tasks).flatMap(stops)
         RouteStack(path: $path, back: "Tasks") {
-            list(board: board, all: all, merged: merged, shown: shown)
+            list(sections: sections, merged: merged, shown: shown)
                 .background(Theme.ground)
         }
         .focusedSceneValue(\.routePath, $path)
         .selectsFirstRow(shown.first, selection: $selection)
-        // The selection stays on a line that is drawn: a new scope, a search, a refresh or a fold that hides it moves it to
-        // the first. A fold you press keeps it, on the line you pressed.
-        .onChange(of: shown) { reselect(shown) }
+        // A view opens on its first row, unless the selection is already in it: search may have switched it to show its PR.
+        .onChange(of: scope) { reselect(shown) }
         // Search, Focus and a notification land here with a PR to show: its page, with its row selected behind it. Only
         // yours: one on its way to Reviews passes through while this screen is still on show, and is Reviews' to take. A
-        // task's id selects its line, or opens its PR's page when the task is a PR.
+        // task's id selects its card, or opens its PR's page when the task is a PR.
         .onChange(of: model.selectPullRequest, initial: true) { _, target in
             guard let target else { return }
             if model.yourPullRequest(target) != nil {
                 scope = model.state.recentlyMerged().contains { $0.url == target } ? .merged : .open
-                reveal(target)
                 selection = target
                 path = [.pr(target)]
             } else if let task = model.state.tasks.first(where: { $0.id == target }) {
                 scope = .open
                 if let root = Self.root(of: task) {
-                    reveal(root.url)
                     selection = root.url
                     path = [.pr(root.url)]
                 } else {
-                    let line = task.pullRequests.count == 1 ? task.pullRequests[0].url : task.id
-                    reveal(line)
-                    selection = line
+                    selection = target
                     path = []
                 }
             } else {
@@ -87,9 +67,9 @@ struct PullRequestsTab: View {
         if !shown.contains(where: { $0 == selection }) { selection = shown.first }
     }
 
-    @ViewBuilder private func list(board: TaskBoard, all: TaskBoard, merged: [PullRequest], shown: [String]) -> some View {
+    @ViewBuilder private func list(sections: [TaskSection], merged: [PullRequest], shown: [String]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            header(all, open: tasks.count, merged: merged.count, shown: shown)
+            header(open: sections.reduce(0) { $0 + $1.tasks.count }, merged: merged.count, shown: shown)
                 .padding(.bottom, 8)
             if scope == .open ? model.state.mine.isEmpty && model.state.tasks.isEmpty : model.state.recentlyMerged().isEmpty {
                 if let error = model.state.errors[.github] {
@@ -104,7 +84,7 @@ struct PullRequestsTab: View {
                 }
             } else {
                 StaleBanner(source: .github)
-                if !search.isEmpty, shown.isEmpty {
+                if shown.isEmpty {
                     EmptyState(
                         icon: "magnifyingglass", text: "Nothing matches “\(search)”.",
                         actionTitle: "Clear search", action: { search = "" }
@@ -115,7 +95,7 @@ struct PullRequestsTab: View {
             ScrollViewReader { proxy in
                 Group {
                     switch scope {
-                    case .open: lines(board, shown: shown)
+                    case .open: cards(sections, shown: shown)
                     case .merged: mergedList(merged)
                     }
                 }
@@ -127,15 +107,9 @@ struct PullRequestsTab: View {
                     open(selection)
                     return .handled
                 }
-                .onKeyPress(keys: ["j", "k", "m", "r"]) { press in
+                .onKeyPress(keys: ["j", "k", "m"]) { press in
                     guard press.modifiers.isEmpty else { return .ignored }
-                    switch press.key {
-                    case "m": model.openMaster()
-                    case "r":
-                        guard let group = board.reviews.first(where: { Self.reviewID($0) == selection }) else { return .ignored }
-                        review(group)
-                    default: step(press.key == "j" ? 1 : -1, in: shown)
-                    }
+                    if press.key == "m" { model.openMaster() } else { step(press.key == "j" ? 1 : -1, in: shown) }
                     return .handled
                 }
                 // Search lands here with the row selected; it may be far down the list.
@@ -143,7 +117,7 @@ struct PullRequestsTab: View {
                     if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }
                 }
             }
-            KeyHints(hints: [(["J", "K"], "move"), (["↩"], "open"), (["R"], "review"), (["⌃⇥"], scope == .open ? "merged" : "open"), (["M"], "master")])
+            KeyHints(hints: [(["J", "K"], "move"), (["↩"], "open"), (["⌃⇥"], scope == .open ? "merged" : "open"), (["M"], "master")])
         }
         .padding(EdgeInsets(top: 18, leading: 28, bottom: 16, trailing: 28))
         .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -156,64 +130,22 @@ struct PullRequestsTab: View {
         }
     }
 
-    /// Needs you, the reviews asked of you, In progress, and Idle folded: a line each, a task's PRs under it. A scroll
-    /// view, not the List Merged keeps: the lines are of several kinds, and the keys walk all of them.
-    private func lines(_ board: TaskBoard, shown: [String]) -> some View {
+    /// Your tasks as cards under their sections. A scroll view, not the List Merged keeps: a card holds several rows the
+    /// keys stop on, and a List draws each of those as a cell of its own, with no card around them.
+    private func cards(_ sections: [TaskSection], shown: [String]) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-                // "Nothing waits on you" only says something while there are tasks and no search: else the screen's own
-                // empty state says it.
-                if !board.needsYou.isEmpty || (search.isEmpty && !model.state.tasks.isEmpty) {
-                    SectionLabel("Needs you", count: board.needsYou.count, tone: board.needsYou.isEmpty ? Theme.quiet : Theme.danger)
-                        .padding(.top, 4)
-                    box {
-                        ForEach(board.needsYou) { task in taskLines(task, in: .needsYou) }
-                        if board.needsYou.isEmpty {
-                            Text("Nothing waits on you.").foregroundStyle(Theme.quiet).padding(EdgeInsets(top: 9, leading: 16, bottom: 9, trailing: 16))
-                        }
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(sections) { section in
+                    if let title = section.title {
+                        SectionLabel(title, count: section.tasks.count, tone: section.tone)
+                            .padding(.top, section.id == sections.first?.id ? 4 : 10)
                     }
-                }
-                if !board.reviews.isEmpty {
-                    HStack(alignment: .firstTextBaseline) {
-                        SectionLabel("Reviews for you", count: board.reviews.count, tone: Theme.accentInk)
-                        Spacer(minLength: 8)
-                        Button("All reviews →") { model.pendingTab = .reviews }
-                            .buttonStyle(.plain).scaled(.secondary).foregroundStyle(Theme.accentInk).handCursor()
-                    }
-                    .padding(.top, 12)
-                    box { ForEach(board.reviews.prefix(Self.reviewLines)) { reviewLine($0) } }
-                }
-                if !board.inProgress.isEmpty {
-                    SectionLabel("In progress", count: board.inProgress.count).padding(.top, 12)
-                    box { ForEach(board.inProgress) { task in taskLines(task, in: .inProgress) } }
-                }
-                if !board.idle.isEmpty {
-                    HStack(spacing: 6) {
-                        Image(systemName: idleShown ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
-                        SectionLabel("Idle", count: board.idle.count)
-                        Text("drafts and sessions nothing is moving").scaled(.secondary).foregroundStyle(Theme.quiet)
-                        Spacer(minLength: 0)
-                    }
-                    .foregroundStyle(Theme.quiet)
-                    .padding(EdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 6))
-                    .background(selection == Self.idleID ? Theme.tint : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-                    .contentShape(Rectangle())
-                    .onTapGesture { open(Self.idleID) }
-                    .handCursor()
-                    // Idle stays open while you search, so its press would change nothing: no hand, no button, no stop.
-                    .allowsHitTesting(search.isEmpty)
-                    .id(Self.idleID)
-                    .padding(.top, 8)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Idle, \(board.idle.count) \(board.idle.count == 1 ? "task" : "tasks")")
-                    .accessibilityValue(idleShown ? "shown" : "folded")
-                    .accessibilityAddTraits(search.isEmpty ? (selection == Self.idleID ? [.isButton, .isSelected] : .isButton) : [])
-                    .accessibilityAction { open(Self.idleID) }
-                    if idleShown { box { ForEach(board.idle) { task in taskLines(task, in: .idle) } } }
+                    ForEach(section.tasks) { card($0) }
                 }
             }
             .padding(.bottom, 8)
         }
+        // Cards stop short of the scroll bar instead of running under it.
         .contentMargins(.trailing, Theme.Space.m, for: .scrollContent)
         .deskScrollBar()
         .focusable()
@@ -223,111 +155,37 @@ struct PullRequestsTab: View {
             open(selection)
             return .handled
         }
-        // The arrows walk the lines, as a List's do; a scroll view would only scroll.
+        // The arrows walk the rows, as a List's do; a scroll view would only scroll.
         .onKeyPress(keys: [.upArrow, .downArrow]) { press in
             step(press.key == .downArrow ? 1 : -1, in: shown)
             return .handled
         }
-        .reviewTogetherSheet($request, model: model)
     }
 
-    /// A section's lines in one rounded box, a rule between them.
-    private func box<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 0) { content() }
-            .background(Theme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.ruleStrong) }
-    }
-
-    @ViewBuilder private func taskLines(_ task: WorkTask, in section: TaskSection) -> some View {
-        ForEach(Self.lines(of: task, in: section, expanded: expanded, parents: model.state.stackParents)) { line in
-            Group {
-                switch line {
-                case .task(let task):
-                    TaskLineRow(task: task, phrase: phrase(task, in: section), model: model, selected: selection == line.id,
-                                opens: task.pullRequests.count > 1 && section != .needsYou ? expanded.contains(task.id) : nil)
-                case .pullRequest(let row, let solo):
-                    TaskPullRequestRow(row: row, task: solo, phrase: solo.map { phrase($0, in: section) }, model: model,
-                                       selected: selection == line.id)
-                case .fold(_, let prs, let open, let after):
-                    FoldRow(pullRequests: prs, open: open, after: after, selected: selection == line.id)
-                }
-            }
-            .id(line.id)
-            .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 1) }
-            .contentShape(Rectangle())
-            .onTapGesture { open(line.id) }
-            .accessibilityAction { open(line.id) }
-            .contextMenu { menu(line.id) }
-        }
-    }
-
-    /// A review asked of you: a PR, or a stack's or a ticket's PRs together, with the press that starts its session.
-    private func reviewLine(_ group: QueueGroup) -> some View {
-        let prs = group.pullRequests
-        let id = Self.reviewID(group)
-        let running = prs.contains(where: model.reviewRunning)
-        return HStack(spacing: 10) {
-            Image(systemName: "eye").font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.accentInk).frame(width: 16)
-            Text(TaskHeader.pullRequests(prs)).scaled(.code).foregroundStyle(Theme.quiet).lineLimit(1).fixedSize()
-            Text(group.authors).scaled(.secondary).foregroundStyle(Theme.quiet).lineLimit(1).fixedSize()
-            Text(prs.count > 1 ? group.task.title : prs.first?.title ?? "").lineLimit(1)
-            Spacer(minLength: 8)
-            Text(verbatim: "+\(prs.map(\.additions).reduce(0, +)) −\(prs.map(\.deletions).reduce(0, +))")
-                .scaled(.code).foregroundStyle(Theme.quiet).fixedSize()
-            AgeText(date: prs.map(\.createdAt).min())
-            Button(running ? "Show" : "Review") { review(group) }
-                .buttonStyle(.desk(.secondary, .small))
-                .help(running ? "The review session's window in iTerm" : "A review session in a window of its own in iTerm")
-        }
-        .padding(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-        .background(selection == id ? Theme.tint : Color.clear)
-        .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 1) }
-        .id(id)
-        .contentShape(Rectangle())
-        .onTapGesture { open(id) }
-        .contextMenu {
-            if let first = prs.first {
-                if model.canReviewTogether(first), !running {
-                    Button("Review with Notes…") { request = ReviewRequest(pullRequests: prs) }
-                    Divider()
-                }
-                PullRequestMenu(pr: first, model: model)
+    /// One task's card: its head, then its PRs, base first. A task that is a PR heads its own row, which leaves its title
+    /// to the head.
+    private func card(_ task: WorkTask) -> some View {
+        let root = Self.root(of: task)
+        let rows = (root.map { [StackedPullRequest(pullRequest: $0)] } ?? []) + nested(task)
+        let holdsSelection = stops(task).contains { $0 == selection }
+        return VStack(alignment: .leading, spacing: 0) {
+            TaskCardHead(task: task, model: model, selected: root == nil && selection == task.id)
+                .id(root == nil ? task.id : "\(task.id) head")
+                .onTapGesture { selection = root?.url ?? task.id }
+                .contextMenu { menu(root?.url ?? task.id) }
+            ForEach(rows, id: \.pullRequest.url) { row in
+                let url = row.pullRequest.url
+                PullRequestRow(row: row, model: model, selected: selection == url, showsTitle: url != root?.url) { open(url) }
+                    .id(url)
+                    .contextMenu { menu(url) }
             }
         }
-    }
-
-    /// Review on a line of Reviews for you: its session's window while it runs; several PRs ask for notes first, as on the
-    /// Reviews screen; one starts at once.
-    private func review(_ group: QueueGroup) {
-        let prs = group.pullRequests
-        guard let first = prs.first else { return }
-        if let running = prs.first(where: model.reviewRunning) {
-            model.showReview(running)
-        } else if prs.count > 1, model.canReviewTogether(first) {
-            request = ReviewRequest(pullRequests: prs)
-        } else {
-            model.startReview(first)
+        .background(Theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(holdsSelection ? Theme.tintLine : Theme.ruleStrong, lineWidth: holdsSelection ? 1.5 : 1)
         }
-    }
-
-    /// What a task's line says about it, and in what colour: the master's question, a session asking, else its most
-    /// urgent PR's state, naming the PR when it has several; red for a fix, green for a merge, quiet for others' moves.
-    private func phrase(_ task: WorkTask, in section: TaskSection) -> (text: String, tone: Color) {
-        if model.state.askedTasks.contains(task.id) { return ("Question for you", Theme.accentInk) }
-        if task.sessions.contains(where: \.isAsking) { return ("Asks you in its session", Theme.accentInk) }
-        if let pr = task.mostUrgent {
-            let state = RowState.of(pr)
-            let named = task.pullRequests.count > 1 ? " · #\(pr.number)" : ""
-            if state.needsYou { return (state.title + named, TaskPullRequestRow.tone(state)) }
-            if task.sessions.contains(where: \.isRunning) { return ("Worker at work", Theme.quiet) }
-            if state == .waitingOnReview, case .counted(let have, let needed)? = pr.approvalGate?.state, needed > 0 {
-                return ("\(state.title)\(named) · \(have) of \(needed)", Theme.quiet)
-            }
-            return (state.title + named, Theme.quiet)
-        }
-        if task.sessions.contains(where: \.isRunning) { return ("Worker at work", Theme.quiet) }
-        return (task.origin == .session ? "Session finished, no pull request" : "No pull request yet", Theme.quiet)
     }
 
     /// The PRs merged this month, a row each; a List, whose own arrow keys, Return and double-click serve.
@@ -346,12 +204,12 @@ struct PullRequestsTab: View {
         }
     }
 
-    /// "Tasks  5 need you · 7 in progress · 12 idle", and on the right the search, and Open and Merged.
+    /// "Tasks  6 open · 7 pull requests", and on the right the search, and Open and Merged.
     /// On one line where it fits; else the presses go under the title, on the right.
-    private func header(_ all: TaskBoard, open: Int, merged: Int, shown: [String]) -> some View {
+    private func header(open: Int, merged: Int, shown: [String]) -> some View {
         let title = HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("Tasks").scaled(.title).tracking(-0.3)
-            Text("\(all.needsYou.count) need\(all.needsYou.count == 1 ? "s" : "") you · \(all.inProgress.count) in progress · \(all.idle.count) idle")
+            Text("\(model.state.tasks.count) open · \(model.state.mine.count) pull request\(model.state.mine.count == 1 ? "" : "s")")
                 .scaled(.code).foregroundStyle(Theme.quiet)
         }
         .fixedSize()
@@ -376,63 +234,33 @@ struct PullRequestsTab: View {
             .help("Your open work, or your PRs merged this month (⌃⇥)")
     }
 
-    /// A task's presses, then a PR's: a one-PR task's line is both.
     @ViewBuilder private func menu(_ id: String) -> some View {
-        let pr = model.yourPullRequest(id)
-        if let task = model.state.tasks.first(where: { $0.id == id || ($0.pullRequests.count == 1 && $0.pullRequests[0].url == id) }) {
-            // The PR's menu has Show Session in iTerm already when its session is the task's worker.
-            let worker = task.worker.flatMap { worker in pr.flatMap { model.state.claudeJobs(for: $0).first?.id } == worker.id ? nil : worker }
-            let ticket = task.origin == .ticket ? model.state.ticket(task.id) : nil
-            if let worker { Button("Show \(worker.name) in iTerm") { model.show(jobId: worker.id) } }
-            if let ticket { Button("Open in Jira") { model.open(ticket.url) } }
-            if pr != nil, worker != nil || ticket != nil { Divider() }
+        if let pr = model.yourPullRequest(id) {
+            PullRequestMenu(pr: pr, model: model)
+        } else if let task = model.state.tasks.first(where: { $0.id == id }) {
+            if let worker = task.worker { Button("Show \(worker.name) in iTerm") { model.show(jobId: worker.id) } }
+            if task.origin == .ticket, let ticket = model.state.ticket(task.id) { Button("Open in Jira") { model.open(ticket.url) } }
         }
-        if let pr { PullRequestMenu(pr: pr, model: model) }
     }
 
-    /// The PR a task started from, where it is one: a stack's root, the PR Search opens for the task.
+    /// The PR a task started from, where it is one: a stack's root, whose row its task's card leads with.
     static func root(of task: WorkTask) -> PullRequest? {
         guard task.origin == .pullRequest else { return nil }
         return task.pullRequests.first { "\($0.repo)#\($0.number)".lowercased() == task.id.lowercased() } ?? task.pullRequests.first
     }
 
-    /// Idle shows while you open it, and while you search, so a match in it is never out of sight.
-    private var idleShown: Bool { showIdle || !search.isEmpty }
-
-    /// The lines the keys stop on, top to bottom, as the screen draws them: Idle's header, and its lines only while it shows.
-    private func stops(_ board: TaskBoard) -> [String] {
-        let parents = model.state.stackParents
-        func ids(_ tasks: [WorkTask], _ section: TaskSection) -> [String] {
-            tasks.flatMap { Self.lines(of: $0, in: section, expanded: expanded, parents: parents).map(\.id) }
-        }
-        return ids(board.needsYou, .needsYou)
-            + board.reviews.prefix(Self.reviewLines).map(Self.reviewID) + ids(board.inProgress, .inProgress)
-            + (board.idle.isEmpty || !search.isEmpty ? [] : [Self.idleID]) + (idleShown ? ids(board.idle, .idle) : [])
+    /// The PRs on a task's card after its head, base first, each a step in for every PR of the task it's built on: all of
+    /// them, but a task that is a PR, whose root's row comes first.
+    private func nested(_ task: WorkTask) -> [StackedPullRequest] {
+        let root = Self.root(of: task)
+        let depths = Linker.depths(task.pullRequests, parents: model.state.stackParents)
+        return task.pullRequests.filter { $0.url != root?.url }.map { StackedPullRequest(pullRequest: $0, depth: depths[$0.url] ?? 0) }
     }
 
-    /// A task's lines. A task that is one PR is that PR's line alone. Any other leads with its own line; under Needs you
-    /// its PRs that need you follow, the rest folded to one line, as every PR is under the task's line elsewhere, until
-    /// a press opens them.
-    static func lines(of task: WorkTask, in section: TaskSection, expanded: Set<String>, parents: [String: String]) -> [TaskLine] {
-        if task.pullRequests.count == 1, let pr = task.pullRequests.first {
-            return [.pullRequest(StackedPullRequest(pullRequest: pr), solo: task)]
-        }
-        // A ↳ says "stacked on the line above", so depths count only among the PRs shown together: a PR that needs you
-        // whose base folded away below is not drawn as stacked on what is above it.
-        func rows(_ prs: [PullRequest]) -> [TaskLine] {
-            let depths = Linker.depths(prs, parents: parents)
-            return prs.map { .pullRequest(StackedPullRequest(pullRequest: $0, depth: depths[$0.url] ?? 0), solo: nil) }
-        }
-        let open = expanded.contains(task.id)
-        guard section == .needsYou else { return [.task(task)] + (open ? rows(task.pullRequests) : []) }
-        let onYou = task.pullRequests.filter { RowState.of($0).needsYou }
-        let rest = task.pullRequests.filter { !RowState.of($0).needsYou }
-        var lines: [TaskLine] = [.task(task)] + rows(onYou)
-        if !rest.isEmpty {
-            lines.append(.fold(task, rest, open: open, after: !onYou.isEmpty))
-            if open { lines += rows(rest) }
-        }
-        return lines
+    /// The rows of a card the keys stop on, top to bottom: its head, or the root's row for a task that is a PR; then the
+    /// rest of its PRs.
+    private func stops(_ task: WorkTask) -> [String] {
+        [Self.root(of: task)?.url ?? task.id] + nested(task).map(\.pullRequest.url)
     }
 
     /// Your tasks, most recently moved first, filtered by the search field: a task stays when its key or title matches,
@@ -445,22 +273,15 @@ struct PullRequestsTab: View {
         }
     }
 
-    /// The tasks by section, each most recently moved first; the reviews asked of you within the Reviews screen's own
-    /// filters, a stack's or a ticket's PRs together. The sidebar's count reads it too.
-    static func board(_ tasks: [WorkTask], model: AppModel, filters: ReviewFilters, search: String = "") -> TaskBoard {
-        let asked = model.state.askedTasks
-        var board = TaskBoard()
-        for task in tasks {
-            switch TaskSection.of(task, asked: asked) {
-            case .needsYou: board.needsYou.append(task)
-            case .inProgress: board.inProgress.append(task)
-            case .idle: board.idle.append(task)
-            }
-        }
-        let reviews = model.state.reviewQueue(.onMe, days: filters.window, hiding: filters.hidden, needingApproval: filters.needsApproval)
-            .filter { model.state.reviewNeed(for: $0) != nil && $0.matches(search: search) }
-        board.reviews = ReviewsTab.groups(reviews, model: model)
-        return board
+    /// Your move on top (asked for with the card layout, so what needs a press is never sixth by recency), then the
+    /// other tasks, each most recently moved first. Your move goes by the PRs' own state on GitHub, never by what a
+    /// session is doing. While nothing is your move there is one section, with no label.
+    private static func sections(_ tasks: [WorkTask]) -> [TaskSection] {
+        let yours = tasks.filter(\.isYourMove)
+        guard !yours.isEmpty else { return [TaskSection(title: nil, tasks: tasks)] }
+        let others = tasks.filter { !$0.isYourMove }
+        return [TaskSection(title: "Your move", tone: Theme.danger, tasks: yours)]
+            + (others.isEmpty ? [] : [TaskSection(title: "Other tasks", tasks: others)])
     }
 
     /// This month's merged PRs, newest first, filtered by the search field.
@@ -468,59 +289,19 @@ struct PullRequestsTab: View {
         model.state.recentlyMerged().filter { $0.matches(search: search) }
     }
 
-    /// What a click or Return does on a line: your PR's page, with its line selected behind it for the way back; a
-    /// review's page; on a task or a fold line, its PRs shown or folded; on Idle's header, Idle. A task has no page.
+    /// A PR's page, with its row selected behind it for the way back. A task has no page: its card is it.
     private func open(_ id: String) {
         selection = id
-        if model.yourPullRequest(id) != nil {
-            path.append(.pr(id))
-        } else if id == Self.idleID {
-            if search.isEmpty { showIdle.toggle() }
-        } else if id.hasPrefix(Self.foldPrefix) {
-            expanded.formSymmetricDifference([String(id.dropFirst(Self.foldPrefix.count))])
-        } else if let group = Self.board(tasks, model: model, filters: filters, search: search).reviews.first(where: { Self.reviewID($0) == id }),
-                  let first = group.pullRequests.first {
-            path.append(.pr(first.url))
-        } else if let task = model.state.tasks.first(where: { $0.id == id }), task.pullRequests.count > 1 {
-            expanded.formSymmetricDifference([task.id])
-        }
-    }
-
-    /// Shows the line Search or a notification lands on: Idle opened when its task is idle, its task's PRs when folded.
-    private func reveal(_ id: String) {
-        guard let task = model.state.tasks.first(where: { $0.id == id || $0.pullRequests.contains { $0.url == id } }) else { return }
-        if TaskSection.of(task, asked: model.state.askedTasks) == .idle { showIdle = true }
-        if task.id != id, task.pullRequests.count > 1 { expanded.insert(task.id) }
+        if model.yourPullRequest(id) != nil { path.append(.pr(id)) }
     }
 }
 
-/// The open tasks by section, and the reviews asked of you.
-struct TaskBoard {
-    var needsYou: [WorkTask] = []
-    var inProgress: [WorkTask] = []
-    var idle: [WorkTask] = []
-    var reviews: [QueueGroup] = []
-
-    /// The sidebar's count for Tasks: what needs you and the reviews asked of you, the answer to "how much needs me?".
-    var count: Int { needsYou.count + reviews.count }
-}
-
-/// One line of a task on the Tasks screen.
-enum TaskLine: Identifiable {
-    /// The task's own line, over its PRs.
-    case task(WorkTask)
-    /// A PR's line: under its task's, or the line of the task it is the only PR of.
-    case pullRequest(StackedPullRequest, solo: WorkTask?)
-    /// The PRs of a task under Needs you that do not need you, folded to one line; `after` when PRs that do show above it.
-    case fold(WorkTask, [PullRequest], open: Bool, after: Bool)
-
-    var id: String {
-        switch self {
-        case .task(let task): return task.id
-        case .pullRequest(let row, _): return row.pullRequest.url
-        case .fold(let task, _, _, _): return PullRequestsTab.foldPrefix + task.id
-        }
-    }
+/// Cards under one label: Your move, or the other tasks; no label while there is only the one section.
+private struct TaskSection: Identifiable {
+    var title: String?
+    var tone = Theme.quiet
+    var tasks: [WorkTask]
+    var id: String { title ?? "" }
 }
 
 extension PullRequest {
@@ -562,9 +343,10 @@ enum TaskHeader {
         }
     }
 
-    /// Where it stands in a word, by its PRs alone, for ⌘K's results: with none, Investigating for a session and Planning
-    /// for a ticket; Your move when a PR of it is yours to fix, else Ready to merge when one is yours to merge, at any
-    /// stage (`WorkTask.yourMove`); else its least advanced PR's stage.
+    /// Where it stands in a word, by its PRs alone: with none, Investigating for a session and Planning for a ticket;
+    /// Your move when a PR of it is yours to fix, else Ready to merge when one is yours to merge, at any stage, as the
+    /// Your move section takes them (`WorkTask.yourMove`), so a card under that label never says otherwise; else its
+    /// least advanced PR's stage.
     static func chip(_ task: WorkTask) -> String {
         if task.pullRequests.isEmpty { return task.origin == .session ? "Investigating" : "Planning" }
         switch task.yourMove {
@@ -585,8 +367,8 @@ enum TaskHeader {
         }
     }
 
-    /// "Changes requested by haimbj1 · Jira · Review Ready · Low · 2 pull requests · depends on cofhe #1154": in a task's
-    /// line's tooltip, what the task is and what it sits on. Its PRs and its worker are on the screen itself.
+    /// "Changes requested by haimbj1 · Jira · Review Ready · Low · 2 pull requests · depends on cofhe #1154": under a
+    /// task card's title, what the task is and what it sits on. Its PRs and its worker are on the card itself.
     @MainActor static func line(_ task: WorkTask, ticket: Ticket?) -> Text {
         var parts: [Text] = []
         let changes = Array(Set(task.pullRequests.flatMap(\.changesRequestedBy))).sorted()
@@ -599,7 +381,7 @@ enum TaskHeader {
         case .session: parts.append(Text("Session, no ticket"))
         case .pullRequest: parts.append(Text("Pull request, no ticket"))
         }
-        // A task that is a PR is its line's PR already.
+        // A task that is a PR is its card's first row already.
         if task.origin != .pullRequest {
             let count = task.pullRequests.count
             parts.append(Text(count == 0 ? "no pull request yet" : count == 1 ? "1 pull request" : "\(count) pull requests"))
@@ -626,220 +408,249 @@ enum TaskHeader {
     }
 }
 
-/// A task's line: its origin's mark and key, its title's first sentence, Show in iTerm while it is hovered or selected,
-/// what it waits on in the colour of whose move it is, and when it last moved. Its whole title and what it is are in its
-/// tooltip.
-private struct TaskLineRow: View {
+/// A task card's head: what started the task and its key, the chip for where its PRs stand, the session that works on
+/// it with the press that shows its pane, Open in Jira, and when it last moved; then its title, and a line of what it is.
+private struct TaskCardHead: View {
     var task: WorkTask
-    var phrase: (text: String, tone: Color)
     var model: AppModel
     var selected: Bool
-    /// Whether its PRs show under it, for a line a press opens and closes; nil for one whose PRs show anyway.
-    var opens: Bool?
-    /// Here, not on the screen: a pointer moving over the lines redraws only the two it crosses.
-    @State private var hovered = false
 
     var body: some View {
         let ticket = task.origin == .ticket ? model.state.ticket(task.id) : nil
-        HStack(spacing: 10) {
-            TaskHeader.icon(task).frame(width: 16, height: 16)
-            Text(TaskHeader.label(task)).scaled(.code).foregroundStyle(Theme.quiet).lineLimit(1).fixedSize()
-            if task.origin == .ticket { TicketMark(key: task.id, model: model, showsKey: false) }
-            Text(Self.headline(task.title)).lineLimit(1)
-            if let opens {
-                HStack(spacing: 4) {
-                    Image(systemName: opens ? "chevron.down" : "chevron.right").font(.system(size: 8, weight: .semibold))
-                    Text("\(task.pullRequests.count) PRs")
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                TaskHeader.icon(task).frame(width: 16, height: 16)
+                Text(TaskHeader.label(task)).scaled(.code).foregroundStyle(Theme.quiet).lineLimit(1)
+                StageChip2(text: TaskHeader.chip(task), onTint: selected, color: TaskHeader.chipTone(task))
+                Spacer(minLength: 8)
+                if let worker = task.worker {
+                    // A session's task is named after its worker already.
+                    if task.origin != .session {
+                        HStack(spacing: 5) {
+                            SessionMark()
+                            Text(worker.name).scaled(.code).lineLimit(1)
+                        }
+                        .foregroundStyle(Theme.quiet)
+                    }
+                    Button("Show in iTerm") { model.show(jobId: worker.id) }
+                        .buttonStyle(.desk(.secondary, .small))
+                        .help("Show \(worker.name)'s pane in iTerm")
                 }
-                .scaled(.secondary).foregroundStyle(Theme.quiet).fixedSize()
+                if let ticket {
+                    Button("Open in Jira") { model.open(ticket.url) }.buttonStyle(.desk(.secondary, .small))
+                }
+                AgeText(date: task.updatedAt)
             }
-            Spacer(minLength: 8)
-            if let worker = task.worker, selected || hovered {
-                Button("Show in iTerm") { model.show(jobId: worker.id) }
-                    .buttonStyle(.desk(.secondary, .small))
-                    .help("Show \(worker.name)'s pane in iTerm")
-            }
-            Text(phrase.text).scaled(.secondary.weight(.medium)).foregroundStyle(phrase.tone).lineLimit(1).fixedSize()
-            AgeText(date: task.updatedAt)
+            .frame(minHeight: 22)
+            // One line, at a section title's size, not a page's: the card's weight is in its PRs' states under it.
+            Text(task.title).scaled(.headline).lineLimit(1)
+                .help([task.title, ticket.flatMap(TaskText.firstLine)?.text].compactMap { $0 }.joined(separator: "\n\n"))
+            TaskHeader.line(task, ticket: ticket).scaled(.secondary).foregroundStyle(Theme.quiet).lineLimit(1)
         }
-        .padding(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .padding(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(selected ? Theme.tint : Color.clear)
-        .help(Text(verbatim: task.title + "\n\n") + TaskHeader.line(task, ticket: ticket))
-        .onHover { hovered = $0 }
+        .contentShape(Rectangle())
+        // One element for VoiceOver, its buttons still reachable as actions.
         .accessibilityElement(children: .combine)
-        .accessibilityValue(opens.map { $0 ? "pull requests shown" : "pull requests folded" } ?? "")
-        // Its press shows or folds its PRs; with fewer than two there is nothing to press.
-        .accessibilityAddTraits(AccessibilityTraits(task.pullRequests.count > 1 ? [.isButton] : []).union(selected ? .isSelected : []))
-    }
-
-    /// A session's request, or a ticket's title, cut to its first sentence: what a line has room for.
-    static func headline(_ title: String) -> String {
-        let line = title.split(whereSeparator: \.isNewline).first.map(String.init) ?? title
-        guard let end = line.range(of: ". ") else { return line }
-        return String(line[..<end.lowerBound])
+        .accessibilityAddTraits(selected ? [.isHeader, .isSelected] : .isHeader)
     }
 }
 
-/// A PR's line: under its task's, its number and title; or, as a task's only PR, the task's own line, with the task's key
-/// for a ticket or a session, and its drift arrow for a ticket. Then what it waits on, in the colour of whose move it is, and when it last moved. Its facts (self-review, CI, review, threads,
-/// branch), and as a task's line the task's too, are in its tooltip, and in full on its page and on Focus's cards.
-private struct TaskPullRequestRow: View {
+/// One PR on its task's card, the card's weight: an edge in the colour of whose move it is, its title over its name,
+/// branches and size, with its open threads and a branch to fix in colour; then what it waits on, as the pill its page
+/// leads with; its self-review, CI and review in words, each in a column of its own so they line up down the screen; its
+/// session's marks; and when it last moved. A stack reads top-down: a PR stacked on another follows it with a turn, and a
+/// root notes a parent that is not on the card. A click opens its page.
+struct PullRequestRow: View {
     var row: StackedPullRequest
-    /// The task it is the only PR of, whose line it is; nil under its task's line.
-    var task: WorkTask?
-    /// The task's phrase on the task's own line, which may be the master's question rather than the PR's state.
-    var phrase: (text: String, tone: Color)?
     var model: AppModel
     var selected: Bool
-    @State private var hovered = false
+    /// False on the row of the PR a task is: its card's head has the title already.
+    var showsTitle = true
+    var open: () -> Void
 
     var body: some View {
         let pr = row.pullRequest
-        let state = RowState.of(pr)
-        HStack(spacing: 10) {
-            if let task, task.origin != .pullRequest {
-                TaskHeader.icon(task).frame(width: 16, height: 16)
-                Text(TaskHeader.label(task)).scaled(.code).foregroundStyle(Theme.quiet).lineLimit(1).fixedSize()
-            } else {
-                PRMark(pr: pr).frame(width: 16, height: 16)
+        let facets = PullRequestFacets(pr: pr, rebase: model.state.rebaseReason(pr))
+        HStack(spacing: 12) {
+            PRMark(pr: pr).frame(width: 16)
+            VStack(alignment: .leading, spacing: 2) {
+                if showsTitle {
+                    Text(pr.title).scaled(AppTextStyle(size: 14.5, weight: selected ? .semibold : .medium)).lineLimit(1)
+                }
+                HStack(spacing: 6) {
+                    HStack(spacing: 0) {
+                        StackRef(pr: pr, depth: row.depth, name: pr.taskRef).fixedSize()
+                        Text(verbatim: " · " + line(pr)).lineLimit(1)
+                        ForEach(Array(facets.flags.enumerated()), id: \.offset) { _, flag in
+                            Text(verbatim: " · " + (flag.row ?? flag.words)).fontWeight(.medium)
+                                .foregroundStyle(PullRequestFacets.color(flag.tone)).fixedSize().help(flag.words)
+                        }
+                    }
+                    .scaled(.code)
+                    .foregroundStyle(Theme.quiet)
+                    TicketMark(pr: pr, model: model)
+                }
             }
-            if let task, task.origin == .ticket { TicketMark(key: task.id, model: model, showsKey: false) }
-            StackRef(pr: pr, depth: task == nil ? row.depth : 0, name: pr.taskRef).scaled(.code).foregroundStyle(Theme.quiet).fixedSize()
-            Text(task?.origin == .ticket ? task?.title ?? pr.title : pr.title).lineLimit(1)
-            Spacer(minLength: 8)
-            if let worker = task?.worker, selected || hovered {
-                Button("Show in iTerm") { model.show(jobId: worker.id) }
-                    .buttonStyle(.desk(.secondary, .small))
-                    .help("Show \(worker.name)'s pane in iTerm")
-            }
-            Text(phrase?.text ?? state.title).scaled(.secondary.weight(.medium)).foregroundStyle(phrase?.tone ?? Self.tone(state))
-                .lineLimit(1).fixedSize()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // A fixed column, so the pills line up down the screen; it holds the longest, "Draft · not self-reviewed".
+            TaskStatePill(pr: pr).scaledFrame(width: 196, alignment: .leading)
+            facets
+            // The marks keep their width on every row, so the ages line up down the screen.
+            Color.clear.frame(width: 14, height: 14).overlay { SessionMarks(pr: pr, model: model) }
             AgeText(date: pr.updatedAt)
+                .help("Updated \(Format.date(pr.updatedAt)) · opened \(Format.date(pr.createdAt))")
         }
-        .padding(EdgeInsets(top: 8, leading: task == nil ? 42 : 16, bottom: 8, trailing: 16))
+        .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(selected ? Theme.tint : Color.clear)
-        .help(tooltip(pr))
-        .onHover { hovered = $0 }
+        .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 1) }
+        .overlay(alignment: .leading) { Rectangle().fill(Self.edge(RowState.of(pr))).frame(width: 3) }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
         .handCursor()
+        // One element per row for VoiceOver, its buttons still reachable as actions.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction(.default, open)
     }
 
-    /// Its title, then each fact on a line of its own, then its branches and size; as a task's line, then what the task is
-    /// and what it sits on, as a task's own line says it.
-    private func tooltip(_ pr: PullRequest) -> Text {
-        let facts = PullRequestFacets(pr: pr, rebase: model.state.rebaseReason(pr)).facts
-        let lines = zip(PullRequestFacets.labels, facts).map { "\($0): \($1.words)" }
-        let text = Text(verbatim: ([pr.title, ""] + lines + ["\(pr.baseRef) ← \(pr.headRef) · \(Format.sizeBucket(pr.size)) +\(pr.additions) −\(pr.deletions)"])
-            .joined(separator: "\n"))
-        guard let task else { return text }
-        return text + Text(verbatim: "\n\n") + TaskHeader.line(task, ticket: task.origin == .ticket ? model.state.ticket(task.id) : nil)
-    }
-
-    /// Red for a fix of yours, green for a merge, the accent for a draft to mark ready, quiet for what waits on others.
-    static func tone(_ state: RowState) -> Color {
+    /// Red for a fix of yours, green for a merge, the accent for a draft to mark ready; none for what waits on others or
+    /// on a self-review, so the edges down the screen are what you can press now.
+    static func edge(_ state: RowState) -> Color {
         switch state.move {
         case .yoursToFix: return Theme.danger
         case .yoursToMerge: return Theme.ok
-        case .draft: return state == .draft(.passed) ? Theme.accentInk : Theme.quiet
-        case .others: return Theme.quiet
+        case .draft: return state == .draft(.passed) ? Theme.accentInk : .clear
+        case .others: return .clear
         }
     }
-}
 
-/// The PRs of a task under Needs you that do not need you, folded to one line under those that do; a press shows them.
-private struct FoldRow: View {
-    var pullRequests: [PullRequest]
-    var open: Bool
-    /// PRs that need you show above it, so these are "more"; a task under Needs you only for a question has none.
-    var after: Bool
-    var selected: Bool
-
-    var body: some View {
-        let waiting = pullRequests.allSatisfy { RowState.of($0) == .waitingOnReview }
-        HStack(spacing: 6) {
-            Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 8, weight: .semibold))
-            Text("\(pullRequests.count)\(after ? " more" : "") \(waiting ? "waiting on review" : "not on you"): "
-                + pullRequests.map { "#\($0.number)" }.joined(separator: " · "))
-                .lineLimit(1)
-            Spacer(minLength: 8)
-            AgeText(date: pullRequests.map(\.updatedAt).max())
-        }
-        .scaled(.secondary)
-        .foregroundStyle(Theme.quiet)
-        .padding(EdgeInsets(top: 7, leading: 42, bottom: 7, trailing: 16))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(selected ? Theme.tint : Color.clear)
-        .handCursor()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(open ? "Hide \(pullRequests.count) pull requests" : "Show \(pullRequests.count)\(after ? " more" : "") pull requests")
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    /// "stack of 2 · master ← chore/x · M +244 −0".
+    private func line(_ pr: PullRequest) -> String {
+        var parts: [String] = []
+        if row.depth == 0, row.stackSize > 1 { parts.append("stack of \(row.stackSize)") }
+        if row.depth == 0, let parent = model.state.stackParent(of: pr) { parts.append("on #\(parent.number)") }
+        parts.append("\(pr.baseRef) ← \(pr.headRef)")
+        parts.append("\(Format.sizeBucket(pr.size)) +\(pr.additions) −\(pr.deletions)")
+        return parts.joined(separator: " · ")
     }
 }
 
 /// A PR of yours fact by fact: whether it's a draft, its self-review, its CI, its review, its open threads, and its branch
-/// against its base, each in words and how it reads. A Tasks line's tooltip lists them, and Focus's cards spell them out.
-/// Nothing is summed into one word.
-struct PullRequestFacets {
+/// against its base. On a card's row its self-review, CI and review each take a column, in words with a mark coloured by
+/// how it reads; threads and the branch join the line under the title, in colour, only when there is something to fix.
+/// Nothing is summed into one word: the card's chip says when the task is ready to merge. Focus's large cards spell the
+/// facts out too.
+struct PullRequestFacets: View {
     var pr: PullRequest
     var rebase: RebaseReason?
 
+    /// The widths of the row's columns: self-review, CI, review. Each holds its longest words: "Not self-reviewed",
+    /// "CI running", "Waiting for CodeRabbit".
+    static let widths: [CGFloat] = [124, 88, 156]
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ForEach(Array([selfReview, ci, review].enumerated()), id: \.offset) { index, fact in
+                Self.cell(fact).scaledFrame(width: Self.widths[index], alignment: .leading)
+            }
+        }
+    }
+
     enum Tone { case ok, bad, warn, neutral }
 
-    /// A fact in words, and how it reads: fine, to fix, under way or to look at, neutral.
+    /// A fact as a mark, the words a card's row says, the words for Focus's cards and the hover, and how it reads: fine,
+    /// to fix, under way or to look at, neutral.
     struct Fact {
+        var symbol: String?
+        /// Short enough for the row's column, and saying what it is about without a header ("CI failed"); nil where the
+        /// row has nothing to say.
+        var row: String?
         var words: String
         var tone: Tone
     }
 
     var facts: [Fact] { [state, selfReview, ci, review, threads, branch] }
 
-    /// The facts' names, in the order of `facts`.
+    /// Threads and the branch, where either has something to say: the row puts them under its title.
+    var flags: [Fact] { [threads, branch].filter { $0.row != nil } }
+
+    /// The facts' names where there's room to spell them: Focus's large cards.
     static let labels = ["State", "Self-review", "CI", "Review", "Threads", "Branch"]
 
     private var state: Fact {
-        pr.isDraft ? Fact(words: "Draft, not asked of reviewers", tone: .neutral) : Fact(words: "Open for review", tone: .neutral)
+        pr.isDraft ? Fact(words: "Draft, not asked of reviewers", tone: .neutral)
+            : Fact(words: "Open for review", tone: .neutral)
     }
 
     /// Done or not, draft or open alike: the local-reviewed label the self-review sets when it passes.
     private var selfReview: Fact {
-        pr.isLocallyReviewed ? Fact(words: "Self-reviewed", tone: .ok) : Fact(words: "Not self-reviewed", tone: .warn)
+        pr.isLocallyReviewed
+            ? Fact(symbol: "checkmark.seal.fill", row: "Self-reviewed", words: "Self-reviewed", tone: .ok)
+            : Fact(symbol: "circle.dashed", row: "Not self-reviewed", words: "Not self-reviewed", tone: .warn)
     }
 
     private var ci: Fact {
         switch pr.checks {
-        case .success: return Fact(words: "Passing", tone: .ok)
-        case .failure, .error: return Fact(words: "Failed", tone: .bad)
-        case .pending, .expected: return Fact(words: "Running", tone: .warn)
-        case .none: return Fact(words: "No checks", tone: .neutral)
+        case .success: return Fact(symbol: "checkmark.circle.fill", row: "CI passing", words: "Passing", tone: .ok)
+        case .failure, .error: return Fact(symbol: "xmark.circle.fill", row: "CI failed", words: "Failed", tone: .bad)
+        case .pending, .expected: return Fact(symbol: "clock.fill", row: "CI running", words: "Running", tone: .warn)
+        case .none: return Fact(row: "No CI", words: "No checks", tone: .neutral)
         }
     }
 
     private var review: Fact {
-        if pr.reviewDecision == .changesRequested { return Fact(words: "Changes requested", tone: .bad) }
-        if pr.isDraft { return Fact(words: "Not asked yet: a draft", tone: .neutral) }
+        if pr.reviewDecision == .changesRequested {
+            return Fact(symbol: "arrow.uturn.backward.circle.fill", row: "Changes requested", words: "Changes requested", tone: .bad)
+        }
+        if pr.isDraft { return Fact(row: "Not asked yet", words: "Not asked yet: a draft", tone: .neutral) }
         switch pr.approvalGate?.state {
-        case .counted(let have, let needed): return Fact(words: "\(have) of \(needed) approvals", tone: have >= needed ? .ok : .neutral)
-        case .waitingForCodeRabbit: return Fact(words: "Waiting for CodeRabbit", tone: .neutral)
+        case .counted(let have, let needed):
+            return Fact(symbol: "person.fill.checkmark", row: "\(have) of \(needed) approvals", words: "\(have) of \(needed) approvals",
+                        tone: have >= needed ? .ok : .neutral)
+        case .waitingForCodeRabbit:
+            return Fact(symbol: "hourglass", row: "Waiting for CodeRabbit", words: "Waiting for CodeRabbit", tone: .neutral)
         default:
-            return pr.reviewDecision == .approved ? Fact(words: "Approved", tone: .ok) : Fact(words: "Waiting on reviewers", tone: .neutral)
+            return pr.reviewDecision == .approved
+                ? Fact(symbol: "checkmark.circle.fill", row: "Approved", words: "Approved", tone: .ok)
+                : Fact(symbol: "hourglass", row: "Waiting on review", words: "Waiting on reviewers", tone: .neutral)
         }
     }
 
     private var threads: Fact {
         let count = pr.unresolvedThreads
-        return count == 0 ? Fact(words: "None open", tone: .neutral) : Fact(words: "\(count) unresolved", tone: .warn)
+        return count == 0 ? Fact(words: "None open", tone: .neutral)
+            : Fact(symbol: "bubble.left.fill", row: "\(count) open thread\(count == 1 ? "" : "s")", words: "\(count) unresolved", tone: .warn)
     }
 
     private var branch: Fact {
         switch rebase {
-        case .conflicts: return Fact(words: "Conflicts with \(pr.baseRef)", tone: .bad)
-        case .behindBase: return Fact(words: "Behind \(pr.baseRef)", tone: .warn)
-        case .baseMerged: return Fact(words: "\(pr.baseRef) was merged: rebase onto \(pr.defaultBranch)", tone: .warn)
+        case .conflicts:
+            return Fact(symbol: "exclamationmark.triangle.fill", row: "Conflicts with \(pr.baseRef)", words: "Conflicts with \(pr.baseRef)", tone: .bad)
+        case .behindBase:
+            return Fact(symbol: "arrow.down.circle.fill", row: "Behind \(pr.baseRef)", words: "Behind \(pr.baseRef)", tone: .warn)
+        case .baseMerged:
+            return Fact(symbol: "arrow.triangle.branch", row: "\(pr.baseRef) was merged",
+                        words: "\(pr.baseRef) was merged: rebase onto \(pr.defaultBranch)", tone: .warn)
         case nil: return Fact(words: "Up to date", tone: .neutral)
         }
+    }
+
+    /// A column's fact: its mark in its tone's colour, and its words, red when they are a problem and quiet when they are
+    /// only neutral news.
+    private static func cell(_ fact: Fact) -> some View {
+        HStack(spacing: 4) {
+            if let symbol = fact.symbol { Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(color(fact.tone)) }
+            Text(fact.row ?? "").lineLimit(1)
+                .fontWeight(fact.tone == .bad ? .medium : nil)
+                .foregroundStyle(fact.tone == .bad ? Theme.danger : fact.tone == .neutral ? Theme.quiet : Theme.ink)
+        }
+        .scaled(.secondary)
+        .help(fact.words)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(fact.words)
     }
 
     static func color(_ tone: Tone) -> Color {
@@ -870,7 +681,7 @@ private struct MergedRow: View {
                     HStack(spacing: 6) {
                         Text(verbatim: "\(pr.baseRef) ← \(pr.headRef) · \(Format.sizeBucket(pr.size)) +\(pr.additions) −\(pr.deletions) · opened \(Format.age(pr.createdAt)) ago")
                             .foregroundStyle(Theme.quiet).lineLimit(1)
-                        TicketMark(key: model.state.ticketKeys[pr.url]?.first, model: model)
+                        TicketMark(pr: pr, model: model)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -884,18 +695,15 @@ private struct MergedRow: View {
     }
 }
 
-/// The Jira ticket a pull request or a task is about, and whether the two still agree: its key as a link, and an orange
-/// arrow while Jira's status and the PRs' disagree. Only the arrow beside a key the line already shows. Read-only on
-/// purpose: the press that moves a ticket lives on the Jira screen, where the ticket does.
+/// The Jira ticket a pull request is about, and whether the two still agree. Read-only on purpose: the
+/// press that moves a ticket lives on the Jira screen, where the ticket does.
 private struct TicketMark: View {
-    var key: String?
+    var pr: PullRequest
     var model: AppModel
-    var showsKey = true
 
     var body: some View {
-        // Nothing at all without a key, an en dash only asks what it stands for; nor, in a row's spacing, when it would
-        // draw neither the key nor an arrow.
-        if let key, showsKey || model.state.drift(forKey: key) != nil {
+        // Nothing at all without a key: an en dash only asks what it stands for.
+        if let key = model.state.ticketKeys[pr.url]?.first {
             link(key)
         }
     }
@@ -904,11 +712,9 @@ private struct TicketMark: View {
         let ticket = model.state.ticket(key)
         let drift = model.state.drift(forKey: key)
         return HStack(spacing: 3) {
-            if showsKey {
-                Button { model.open(ticket?.url) } label: { Text(key).scaled(.caption.monospaced()) }
-                    .buttonStyle(.link).handCursor()
-                    .disabled(ticket == nil)
-            }
+            Button { model.open(ticket?.url) } label: { Text(key).scaled(.caption.monospaced()) }
+                .buttonStyle(.link).handCursor()
+                .disabled(ticket == nil)
             if let drift {
                 Image(systemName: "arrow.right.circle.fill").scaled(.caption.weight(.medium)).foregroundStyle(Theme.warn)
                     .help("Jira says “\(drift.ticket.status)”; this PR says “\(drift.target)”. A suggested move: press Move on the ticket")

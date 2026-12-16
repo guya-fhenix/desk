@@ -261,3 +261,14 @@ struct AboutCard: View {
     }
 }
 
+/// Beside a PR row's pill, a red mark when the last press on the PR failed. Nothing about its session.
+struct SessionMarks: View {
+    var pr: PullRequest
+    var model: AppModel
+
+    var body: some View {
+        if model.state.session(for: pr) != nil, let error = model.flowErrors[pr.url] {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.danger).help(error)
+        }
+    }
+}

@@ -176,13 +176,13 @@ struct DeskWindow: View {
         }
     }
 
-    /// The count beside each screen: Focus its items at Now and Next, Tasks what needs you and the reviews asked of you,
-    /// Reviews its Needs you scope inside its filters, and Jira the tickets in its placement and assignee filter.
+    /// The count beside each screen: Focus its items at Now and Next, Tasks the open tasks, Reviews its Needs you scope inside
+    /// its filters, and Jira the tickets in its placement and assignee filter.
     private func badge(for tab: Tab) -> Int {
         switch tab {
         case .focus: return model.focusCount(filters)
         case .tickets: return model.state.ticketGroups(tickets.placement, assignees: tickets.assignees).reduce(0) { $0 + $1.tickets.count }
-        case .pullRequests: return PullRequestsTab.board(model.state.tasks, model: model, filters: filters).count
+        case .pullRequests: return model.state.tasks.count
         case .reviews: return model.state.reviewQueue(.needsYou, days: filters.window, hiding: filters.hidden, needingApproval: filters.needsApproval).count
         }
     }
@@ -254,7 +254,7 @@ private struct AccountFooter: View {
 }
 
 /// A page a tab opens over its list: a PR's, by url. Each tab keeps a path of these, so Back, ⌘[ and ← return to the
-/// list with its row still selected. A task and a ticket have none: a task's line is all of it, and a ticket's details
+/// list with its row still selected. A task and a ticket have none: a task's card is all of it, and a ticket's details
 /// column.
 enum Route: Hashable {
     case pr(String)
