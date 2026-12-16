@@ -157,6 +157,10 @@ struct ReviewsTab: View {
                     }
                     .contextMenu(forSelectionType: String.self) { urls in
                         if let pr = rows.first(where: { urls.contains($0.url) }) {
+                            if model.canReviewTogether(pr), !model.reviewRunning(pr) {
+                                Button("Review with Notes…") { request = ReviewRequest(pullRequests: [pr]) }
+                                Divider()
+                            }
                             PullRequestMenu(pr: pr, model: model)
                         }
                     } primaryAction: { urls in
@@ -169,14 +173,17 @@ struct ReviewsTab: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if !chosen.isEmpty { pickedBar(chosen) }
                     KeyHints(hints: [(["J", "K"], "move")] + (picking ? [(["X"], "pick")] : []) + [
-                        (["↩"], "open"), (["R"], chosen.isEmpty ? "start review" : "review together"),
+                        (["↩"], "open"), (["R"], chosen.isEmpty ? "review" : "review together"),
                     ])
                 }
                 .padding(.top, 12)
             }
             ReviewQueueDetails(group: current, selection: selection, model: model, onMe: onMe, anyPicked: !chosen.isEmpty) { url in
                 selection = url
-            } start: { startReview($0, at: $1) }
+            } start: { startReview($0, at: $1) } diff: { pr in
+                open(pr.url)
+                model.openDiff(pr)
+            }
         }
     }
 
@@ -199,7 +206,7 @@ struct ReviewsTab: View {
         selection = urls[min(max(at + step, 0), urls.count - 1)]
     }
 
-    /// R: Review together on the picks, or with none, Start review on the selected row's group.
+    /// R: Review together on the picks, or with none, Review on the selected row's group.
     private func review(_ chosen: [PullRequest], _ group: QueueGroup?) {
         if !chosen.isEmpty {
             request = ReviewRequest(pullRequests: chosen)
@@ -209,16 +216,15 @@ struct ReviewsTab: View {
         }
     }
 
-    /// Start review from the details column: its session's pane when it runs; where reviews take a group, the sheet
-    /// that asks for notes, with the group's PRs; else a review of this PR alone, with its diff.
+    /// Review from the details column: its session's window when it runs; a group of several PRs (a stack, a ticket's)
+    /// asks for notes first, as Review together does; one PR alone starts at once, its notes given in the session.
     private func startReview(_ group: QueueGroup, at pr: PullRequest) {
         if model.reviewRunning(pr) {
             model.showReview(pr)
-        } else if model.canReviewTogether(pr) {
+        } else if group.pullRequests.count > 1, model.canReviewTogether(pr) {
             request = ReviewRequest(pullRequests: group.pullRequests)
         } else {
             model.startReview(pr)
-            open(pr.url)
         }
     }
 
@@ -447,6 +453,8 @@ private struct ReviewQueueDetails: View {
     var anyPicked: Bool
     var select: (String) -> Void
     var start: (QueueGroup, PullRequest) -> Void
+    /// The selected PR's diff, in place of the list.
+    var diff: (PullRequest) -> Void
 
     var body: some View {
         DetailColumn(width: 360) {
@@ -518,6 +526,9 @@ private struct ReviewQueueDetails: View {
                     ? "Your draft review, in the PR's Files tab: edit or drop comments, then pick the verdict and submit"
                     : "The PR's Files tab on GitHub")
             Spacer(minLength: 0)
+            Button("Diff") { diff(pr) }
+                .buttonStyle(.desk)
+                .help("The PR's diff here, with its threads, to read and to copy lines from into the session")
             if model.reviewRunning(pr) {
                 Button("Show in iTerm") { model.showReview(pr) }
                     .buttonStyle(.deskPrimary)
@@ -525,12 +536,12 @@ private struct ReviewQueueDetails: View {
             } else {
                 Button { start(group, pr) } label: {
                     HStack(spacing: 8) {
-                        Text("Start review")
+                        Text("Review")
                         if !anyPicked { ButtonKey(key: "R") }
                     }
                 }
                 .buttonStyle(.deskPrimary)
-                .help("A review session in a window of its own in iTerm, and the diff here")
+                .help("A review session in a window of its own in iTerm")
             }
         }
     }
@@ -975,7 +986,7 @@ struct ReviewPage: View {
     /// The screen it was opened from, which its back link names and returns to.
     var back = "Reviews"
     var onBack: () -> Void
-    /// Start review, asking for notes first where the review can take them.
+    /// Review with Notes…: the sheet that asks for them first.
     @State private var request: ReviewRequest?
 
     var body: some View {
@@ -990,11 +1001,19 @@ struct ReviewPage: View {
                 if pr.needsHuman { Chip(text: "Needs a person", color: .purple) }
                 ReviewStatusChip(status: model.state.reviewStatus(for: pr))
             } actions: {
-                Button(model.reviewRunning(pr) ? "Open review" : "Start review") {
-                    if !model.reviewRunning(pr), model.canReviewTogether(pr) { request = ReviewRequest(pullRequests: [pr]) } else { model.startReview(pr) }
+                Button(model.reviewRunning(pr) ? "Show review" : "Review") {
+                    if model.reviewRunning(pr) { model.showReview(pr) } else { model.startReview(pr) }
                 }
                     .buttonStyle(.deskPrimary)
-                    .help("The diff here and a Claude review session in a window of its own in iTerm: it summarizes the PR, gives its take on each question, and drafts the comments you decide on")
+                    .help("A Claude review session in a window of its own in iTerm: it summarizes the PR, gives its take on each question, and drafts the comments you decide on")
+                    .contextMenu {
+                        if model.canReviewTogether(pr), !model.reviewRunning(pr) {
+                            Button("Review with Notes…") { request = ReviewRequest(pullRequests: [pr]) }
+                        }
+                    }
+                Button("Diff") { model.openDiff(pr) }
+                    .buttonStyle(.desk)
+                    .help("The PR's diff here, with its threads, to read and to copy lines from into the session")
                 Button("Review on GitHub") { model.openDraft(pr) }
                     .buttonStyle(.desk)
                     .help("The PR's Files tab, where you comment, pick the verdict and submit")

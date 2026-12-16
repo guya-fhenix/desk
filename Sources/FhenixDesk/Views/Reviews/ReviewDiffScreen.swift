@@ -491,7 +491,7 @@ private struct ReviewSessionPanel: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(running
                         ? "The session runs in a window of its own in iTerm. Talk to it there: ask about a part, or tell it to drop a comment."
-                        : "Start review opens a session in a window of its own in iTerm; you talk to it there.")
+                        : "Review opens a session in a window of its own in iTerm; you talk to it there.")
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Copy lines (⇧⌘C) puts the lines you select here on the clipboard, with their path and numbers, to paste to it.")
                         .scaled(.secondary).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
@@ -533,7 +533,7 @@ private struct ReviewSessionPanel: View {
                 }
                 .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
             }
-            Button(running ? "Show in iTerm" : "Start review") {
+            Button(running ? "Show in iTerm" : "Review") {
                 if running { model.showReview(pr) } else { model.startReview(pr) }
             }
             .buttonStyle(.desk(.secondary, .large, wide: true))

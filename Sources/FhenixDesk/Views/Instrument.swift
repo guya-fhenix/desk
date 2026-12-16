@@ -75,7 +75,7 @@ extension ButtonStyle where Self == DeskButtonStyle {
     }
 }
 
-/// A primary button's key, after its title: "Start review ↩".
+/// A primary button's key, after its title: "Review R".
 struct ButtonKey: View {
     var key: String
 

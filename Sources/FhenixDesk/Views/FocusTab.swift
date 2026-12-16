@@ -447,16 +447,11 @@ private struct FocusCard: View {
             switch item.kind {
             case .merged: EmptyView()
             case .reviewAsked, .reviewTeam, .reviewOpen:
-                Button(model.reviewRunning(pr) ? "Show review" : "Start review") {
-                    if model.reviewRunning(pr) {
-                        model.showReview(pr)
-                    } else {
-                        model.startReview(pr)
-                        open()
-                    }
+                Button(model.reviewRunning(pr) ? "Show review" : "Review") {
+                    if model.reviewRunning(pr) { model.showReview(pr) } else { model.startReview(pr) }
                 }
                 .buttonStyle(.desk(kind, size))
-                .help(model.reviewRunning(pr) ? "The review session's window in iTerm" : "The diff here and a review session in a window of its own in iTerm")
+                .help(model.reviewRunning(pr) ? "The review session's window in iTerm" : "A review session in a window of its own in iTerm")
             case .reviewDraft:
                 Button("Open review") { model.openDraft(pr) }.buttonStyle(.desk(kind, size)).help("Your draft review on GitHub")
             default:

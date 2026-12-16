@@ -302,7 +302,7 @@ struct RoutePage: View {
                 if let pr = model.yourPullRequest(url) {
                     PullRequestPage(pr: pr, model: model, back: back, onBack: pop)
                 } else if let pr = model.state.github?.allOpen.first(where: { $0.url == url }) {
-                    // Start review swaps the page for the diff; back from the diff is the page again.
+                    // Diff swaps the page for the diff; back from the diff is the page again.
                     if model.reviewing == url {
                         ReviewDiffScreen(pr: pr, model: model) { model.reviewing = nil }
                     } else {

@@ -1005,6 +1005,13 @@ final class AppModel {
     /// `review-teammate-task`.
     func canReviewTogether(_ pr: PullRequest) -> Bool { state.reviewSkill(for: pr)?.groupReview == true }
 
+    /// The diff of a PR in the review queue, in place of its page on whichever screen shows it: Diff's press. Review no
+    /// longer opens it: the review is the session's, and the diff is there for whoever wants to read it here.
+    func openDiff(_ pr: PullRequest) {
+        reviewing = pr.url
+        loadDiff(pr)
+    }
+
     /// Shows a PR's diff on the Reviews screen: how the review screen moves between the PRs of a group.
     func showInReview(_ pr: PullRequest) {
         reviewing = pr.url
@@ -1015,19 +1022,16 @@ final class AppModel {
     }
 
     /// Review together: one regular Claude session on `review-teammate-task` for every PR picked, from any repos and
-    /// authors, told your notes, and the first one's diff beside it. It starts in the first PR's clone with the others'
-    /// clones added, on the plugin folder when one is set; the same PRs again open the session already running.
+    /// authors, told your notes. It starts in the first PR's clone with the others' clones added, on the plugin folder
+    /// when one is set; the same PRs again open the session already running. iTerm comes forward and Desk stays where
+    /// it is: the review is the session's, so the diff opens only on Diff's press.
     func startReview(_ picked: [PullRequest], notes: String) {
         let prs = ReviewGroup.ordered(picked, parents: state.stackParents)
         guard let first = prs.first else { return }
         let group = ReviewGroup(pullRequests: prs, notes: notes)
-        for pr in prs {
-            sessionErrors[pr.url] = nil
-            loadDiff(pr)
-        }
+        for pr in prs { sessionErrors[pr.url] = nil }
         reviewGroups.removeAll { $0.id == group.id }
         reviewGroups.append(group)
-        showInReview(first)
         let tab = Self.groupTab(group)
         if panes.contains(tab) {
             present(PaneSpec(key: tab, name: "review"), command: "true")
@@ -1062,12 +1066,10 @@ final class AppModel {
         )
     }
 
-    /// Start review on a teammate's PR: a review of one on `review-teammate-task`, with its diff on the Reviews screen, or
-    /// the session already running for it.
+    /// Review on a teammate's PR: a review of it alone on `review-teammate-task`, with no notes (you give them in the
+    /// session), or the session already running for it.
     func startReview(_ pr: PullRequest) {
         sessionErrors[pr.url] = nil
-        reviewing = pr.url
-        loadDiff(pr)
         if runningReviewTab(pr) != nil {
             showReview(pr)
             return
