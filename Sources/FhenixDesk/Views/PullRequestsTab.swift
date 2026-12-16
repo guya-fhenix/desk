@@ -500,7 +500,10 @@ struct PullRequestRow: View {
                     TicketMark(pr: pr, model: model)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // At the window's narrowest the title column gives way, its end cut off, so the card never runs past the
+            // window; the facets, marks and age keep their columns.
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .clipped()
             facets
             // The marks keep their width on every row, so the ages line up down the screen.
             Color.clear.frame(width: 14, height: 14).overlay { SessionMarks(pr: pr, model: model) }
