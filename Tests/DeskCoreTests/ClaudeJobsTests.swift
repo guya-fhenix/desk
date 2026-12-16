@@ -127,9 +127,8 @@ import Testing
         let home = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: home) }
         let pr = #""children": [{"id": "115", "href": "https://github.com/FhenixProtocol/powershot/pull/115", "kind": "pr"}]"#
-        try job(home, id: "f33ce657", body: #"{"state": "blocked", "needs": " Should I watch the PR for longer?\n", "updatedAt": "2026-11-09T16:39:49.877Z", \#(pr)}"#)
-        // Left behind once the session moved on: not a question any more.
-        try job(home, id: "aaaaaaaa", body: #"{"state": "done", "needs": "Merge it?", "updatedAt": "2026-11-09T10:00:00.000Z", \#(pr)}"#)
+        try job(home, id: "f33ce657", body: #"{"state": "blocked", "updatedAt": "2026-11-09T16:39:49.877Z", \#(pr)}"#)
+        try job(home, id: "aaaaaaaa", body: #"{"state": "done", "updatedAt": "2026-11-09T10:00:00.000Z", \#(pr)}"#)
         let jobs = ClaudeJobs.scan(home: home.path)
         #expect(jobs.map(\.id) == ["f33ce657", "aaaaaaaa"])
         #expect(jobs[0].status == "asks you")

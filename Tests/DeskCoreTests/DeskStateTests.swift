@@ -14,7 +14,7 @@ import Testing
     }
 
     /// A PR ready to merge that a worker carries goes to the master with no banner: the worker asks through the master
-    /// before it merges. One nobody carries keeps its banner.
+    /// before it merges. One nobody carries keeps its banner, and so does every one with no master or with events off.
     @Test func aWorkersReadyPullRequestGetsNoBanner() throws {
         var state = state
         let pr = Fixtures.pr(number: 3, head: "c", review: .approved, merge: .clean)
@@ -23,9 +23,15 @@ import Testing
         let ready = try #require(state.nudges.first { $0.kind == .readyToMerge })
         #expect(!state.isQuiet(ready))
         let key = try #require(ClaudeJobs.prKey(pr.url))
-        state.claudeJobs = [ClaudeJob(id: "aaaaaaaa", name: "PRO-1", state: "done", cwd: "/r/cofhe", prKeys: [key], updatedAt: Fixtures.t0, startedOn: [key])]
+        let worker = ClaudeJob(id: "aaaaaaaa", name: "PRO-1", state: "done", cwd: "/r/cofhe", prKeys: [key], updatedAt: Fixtures.t0, startedOn: [key])
+        state.claudeJobs = [worker]
+        state.recompute(now: Fixtures.t0)
+        #expect(!state.isQuiet(ready))
+        state.claudeJobs.append(ClaudeJob(id: "bbbbbbbb", name: "master", state: "working", cwd: "/m", prKeys: [], updatedAt: Fixtures.t0, role: .master))
         state.recompute(now: Fixtures.t0)
         #expect(state.isQuiet(ready))
+        state.config.sendEvents = false
+        #expect(!state.isQuiet(ready))
     }
 
     /// Find a PR and the PR list's search: every word has to appear in repo#number, title or branch.
