@@ -45,15 +45,28 @@ import Testing
         #expect(master.focusRanking(keeping: last) == nil)
     }
 
-    /// The asks the skill writes; a missing or half-written file is no asks.
+    /// The asks the skill writes, a review ask with its PR and no task among them; a missing or half-written file is no
+    /// asks.
     @Test func asksReadWhatTheSkillWrites() throws {
         let master = folder()
         defer { try? FileManager.default.removeItem(at: master.url) }
         #expect(master.asks().isEmpty)
         try FileManager.default.createDirectory(at: master.url, withIntermediateDirectories: true)
-        try #"{"asks": [{"id": "PRO-650-3", "task": "PRO-650", "worker": "PRO-650", "text": "mark ready?", "askedAt": "2026-11-16T09:12:00Z"}]}"#
+        try #"""
+        {"asks": [{"id": "PRO-650-3", "task": "PRO-650", "worker": "PRO-650", "text": "mark ready?", "askedAt": "2026-11-16T09:12:00Z"},
+                  {"id": "review-cofhe-1186", "pr": "FhenixProtocol/cofhe#1186", "text": "Review it?", "askedAt": "2026-11-20T15:14:00Z"}]}
+        """#.write(to: master.url.appendingPathComponent("asks.json"), atomically: true, encoding: .utf8)
+        #expect(master.asks() == [
+            MasterAsk(id: "PRO-650-3", task: "PRO-650", worker: "PRO-650", text: "mark ready?", askedAt: JSON.parseISO8601("2026-11-16T09:12:00Z")),
+            MasterAsk(id: "review-cofhe-1186", pr: "FhenixProtocol/cofhe#1186", text: "Review it?", askedAt: JSON.parseISO8601("2026-11-20T15:14:00Z")),
+        ])
+        var state = DeskState(config: DeskConfig())
+        state.asks = master.asks()
+        #expect(state.askedTasks == ["PRO-650"])
+        // One ask Desk cannot read, here with no text, costs only itself.
+        try #"{"asks": [{"id": "bad", "task": "PRO-1"}, {"id": "PRO-650-3", "task": "PRO-650", "text": "mark ready?"}]}"#
             .write(to: master.url.appendingPathComponent("asks.json"), atomically: true, encoding: .utf8)
-        #expect(master.asks() == [MasterAsk(id: "PRO-650-3", task: "PRO-650", worker: "PRO-650", text: "mark ready?", askedAt: JSON.parseISO8601("2026-11-16T09:12:00Z"))])
+        #expect(master.asks().map(\.id) == ["PRO-650-3"])
         try #"{"asks": [{"id": "#.write(to: master.url.appendingPathComponent("asks.json"), atomically: true, encoding: .utf8)
         #expect(master.asks().isEmpty)
     }

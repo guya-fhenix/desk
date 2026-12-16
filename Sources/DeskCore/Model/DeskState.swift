@@ -252,7 +252,7 @@ public struct DeskState: Sendable {
         )).filter { !dismissedMoves.contains($0.moveKey) }
         nudges = NudgeEngine.nudges(NudgeInput(
             now: now, login: login, config: config, mine: mine, reviewRequests: reviewRequests,
-            mergedHeadsByRepo: Linker.mergedHeadsByRepo(merged), sessions: claudeJobs, ticketKeys: ticketKeys
+            mergedHeadsByRepo: Linker.mergedHeadsByRepo(merged)
         ))
         tasks = Linker.tasks(
             mine: mine, allOpen: openAll, merged: merged, ticketKeys: ticketKeys, tickets: tickets, sessions: claudeJobs,
@@ -261,10 +261,13 @@ public struct DeskState: Sendable {
     }
 
     /// The tasks the master has a question open on.
-    public var askedTasks: Set<String> { Set(asks.map(\.task)) }
+    public var askedTasks: Set<String> { Set(asks.compactMap(\.task)) }
 
     /// The task one of your PRs belongs to.
-    public func task(for pr: PullRequest) -> WorkTask? { tasks.first { $0.pullRequests.contains { $0.url == pr.url } } }
+    public func task(for pr: PullRequest) -> WorkTask? { task(forURL: pr.url) }
+
+    /// The task the PR at this URL belongs to.
+    public func task(forURL url: String?) -> WorkTask? { tasks.first { $0.pullRequests.contains { $0.url == url } } }
 
     /// The master session, when one runs or ran: the one Desk's Master tab attaches to.
     public var master: ClaudeJob? { claudeJobs.first { $0.role == .master } }
@@ -272,11 +275,18 @@ public struct DeskState: Sendable {
     /// What `graph.json` gets on this refresh.
     public func taskGraph(now: Date = Date()) -> TaskGraph { TaskGraph(tasks: tasks, tickets: tickets, asked: askedTasks, now: now) }
 
-    /// The `events.jsonl` lines for nudges Desk just notified you about: each one that names a PR, with its task.
+    /// Whether a nudge goes to the master with no banner: a PR ready to merge that a worker carries, while events go
+    /// and a master runs to get them. The worker asks you through the master before it merges, so a banner would say it
+    /// twice. With events off or no master, or for a PR no worker carries, the banner stays: nothing else would tell you.
+    public func isQuiet(_ nudge: Nudge) -> Bool {
+        nudge.kind == .readyToMerge && config.sendEvents && master != nil && task(forURL: nudge.url)?.worker != nil
+    }
+
+    /// The `events.jsonl` lines for new nudges: each one that names a PR, with its task.
     public func masterEvents(for nudges: [Nudge], now: Date = Date()) -> [MasterEvent] {
         nudges.compactMap { nudge in
             guard let url = nudge.url, let key = ClaudeJobs.prKey(url) else { return nil }
-            let task = tasks.first { $0.pullRequests.contains { $0.url == url } }?.id
+            let task = task(forURL: url)?.id
             return MasterEvent(kind: nudge.kind.rawValue, pr: key, task: task, title: nudge.title, at: now)
         }
     }

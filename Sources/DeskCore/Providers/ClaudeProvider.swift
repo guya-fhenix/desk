@@ -36,9 +36,6 @@ public struct ClaudeJob: Sendable, Hashable, Identifiable {
     /// The PRs Claude Code's link scan found in its output: its `children` of kind `pr`. The PR it opened is one, and so
     /// is every PR it only mentioned.
     public var linked: Set<String>
-    /// What it is asking, as Claude Code sums it up (`needs`), while it asks. Often the last line of a long message, which
-    /// reads as the end of a report rather than a question, so Desk says it outright.
-    public var question: String?
     /// What it is doing, in a line, as Claude Code keeps it up to date (`detail`).
     public var detail: String?
     /// What it was started as: the master by its name, a worker or a review by the prompt it started from.
@@ -49,7 +46,7 @@ public struct ClaudeJob: Sendable, Hashable, Identifiable {
     public init(
         id: String, name: String, state: String, cwd: String, prKeys: Set<String>, updatedAt: Date, createdAt: Date? = nil,
         sessionId: String? = nil, ticketKey: String? = nil, startedOn: Set<String> = [], linked: Set<String> = [],
-        question: String? = nil, detail: String? = nil, role: SessionRole = .other, request: String? = nil
+        detail: String? = nil, role: SessionRole = .other, request: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -62,7 +59,6 @@ public struct ClaudeJob: Sendable, Hashable, Identifiable {
         self.ticketKey = ticketKey
         self.startedOn = startedOn
         self.linked = linked
-        self.question = question
         self.detail = detail
         self.role = role
         self.request = request
@@ -73,8 +69,6 @@ public struct ClaudeJob: Sendable, Hashable, Identifiable {
     public var isAsking: Bool { state == "blocked" }
     /// Its state in a word for people: Claude Code's "blocked" reads as stuck, when it is waiting on your answer.
     public var status: String { isAsking ? "asks you" : state }
-    /// In the middle of a turn: working, or asking you something.
-    public var isBusy: Bool { isRunning || isAsking }
     /// Done with its turn: the one state an instruction may be sent in. Stopping a session that works or asks would cut
     /// it off.
     public var isIdle: Bool { state == "done" }
@@ -132,7 +126,7 @@ public enum ClaudeJobs {
                 id: id, name: state.label(fallback: id), state: state.state ?? "unknown", cwd: cwd,
                 prKeys: keys, updatedAt: state.updatedAt ?? .distantPast, createdAt: state.createdAt, sessionId: state.sessionId,
                 ticketKey: ticketKey, startedOn: state.intent.map(ClaudeJobs.prKeys(in:)) ?? [], linked: state.linked,
-                question: state.question, detail: state.detail?.trimmingCharacters(in: .whitespacesAndNewlines),
+                detail: state.detail?.trimmingCharacters(in: .whitespacesAndNewlines),
                 role: role, request: role == .worker && ticketKey == nil ? state.intent.flatMap(request(in:)) : nil
             )
         }
@@ -215,16 +209,8 @@ public enum ClaudeJobs {
         var children: [Child]?
         var updatedAt: Date?
         var createdAt: Date?
-        /// What a blocked session waits on you for, in a line.
-        var needs: String?
         /// What it is doing, in a line.
         var detail: String?
-
-        /// `needs` while it is blocked; Claude Code may leave it behind once the session moves on.
-        var question: String? {
-            guard state == "blocked", let text = needs?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
-            return text
-        }
 
         /// Every PR link Claude Code's scan found in the session's output, the one it opened among them.
         var linked: Set<String> {

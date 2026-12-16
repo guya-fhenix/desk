@@ -318,14 +318,18 @@ PRs as drafts, self-reviews them and recommends a fix for each finding, fixes th
 other people will see: marking ready, replies posted as you, filing a ticket, merging. It reports to the master, and the
 master asks you, one line each, in its pane, and keeps the open questions in `asks.json`. Desk reads that file only
 for what it writes back to the master: who a task waits on in `graph.json`, and which finished session's task stays
-listed. It shows none of it.
+listed, both by each question's `task`; a review ask has a `pr` and no task. It shows none of it.
 
 Desk feeds the master through two files in its folder. `graph.json` holds the tasks, their PRs and their workers, and
 for a task on a ticket of yours whether that ticket is in the active sprint or the backlog (`placement`), rewritten once
-every source has answered and whenever the tasks change. `events.jsonl` gets one line for each nudge Desk
-notifies you about (CI failed, a conflict or a base to rebase onto, changes requested, new review threads, ready to
-merge, a review asked of you), which the master routes to the task's worker or to you. Only the installed app writes events: a build without a
-bundle sends no notifications.
+every source has answered and whenever the tasks change. `events.jsonl` gets one line for each new nudge
+Desk would notify you about (CI failed, a conflict or a base to rebase onto, changes requested, new review threads,
+ready to merge, a review asked of you), whether or not Settings → General turns notifications off. A PR ready to merge
+that a worker carries goes to the master with no banner while a master runs and events are on: the worker asks you
+through the master before it merges. Banners stay for the PRs no worker carries, and for every PR while no master runs
+or events are off. The master routes each event to the task's worker or to you. Only the
+installed app writes events: a build without a bundle must not mark nudges seen in the installed app's
+`notified.json`, so it sends neither banners nor events.
 
 Settings → Master shows whether the master runs and where, the folders it also sees (your repo roots until you list
 others; written to the master folder's `.claude/settings.json`, for the next time it starts), whether Desk sends it
