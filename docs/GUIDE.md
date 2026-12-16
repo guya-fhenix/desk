@@ -56,7 +56,7 @@ Appearance picks System, Light or Dark, and the accent (indigo, teal, violet or 
 fonts ship inside the app, with their licences (SIL Open Font License) in `Resources/Fonts`.
 
 The sidebar has the app's mark, Search (⌘K), and Tasks, Focus, Reviews and Jira, each with a count of the rows it opens
-on (Tasks counts its open tasks, Focus its items at Now and Next). ⌘1 to ⌘4 pick a screen,
+on (Tasks counts its open tasks; Focus, the master's page, has no count). ⌘1 to ⌘4 pick a screen,
 and the window opens on Tasks. The sidebar collapses with its toggle or
 View → Show/Hide Sidebar (⌃⌘S). At its foot, the Master block is the master session: under its name, whether one runs (not
 running, starting, running, restarting), and no more; it opens the Master
@@ -69,7 +69,7 @@ every six hours; without access to the repo, it never shows.
 
 Under the status block, your GitHub login and which accounts are signed in open Settings (⌘,).
 
-Reviews and Jira are a list with a details column on the right; Tasks is a page of task cards and Focus a page of cards,
+Reviews and Jira are a list with a details column on the right; Tasks is a page of task cards and Focus the master's page,
 both described below. The arrow keys, or J and K, walk the rows; in Reviews and Jira a click selects one and the
 details column shows it in full, with its presses at the foot. Return, → or a double-click opens the row's page in place of the list;
 the page's breadcrumb, ← or Go → Back (⌘[) returns to the list with the row still selected. M shows the master in iTerm.
@@ -80,8 +80,8 @@ key or summary, and has commands: Open master in iTerm, Sync now, Settings. ↩ 
 one in the review queue on Reviews, a ticket on Jira. ⌘↩ opens it on GitHub or Jira. A PR on none of those screens
 opens on GitHub.
 
-A click on the menu bar item shows a popover: the master with Open, what needs you (the items Focus has at Now and Next, each
-opening Desk on it), the sync line and Open Desk. When GitHub's last refresh
+A click on the menu bar item shows a popover: the master with Open, what needs you (your items at Now and Next, ranked as
+under Focus, each opening Desk on it), the sync line and Open Desk. When GitHub's last refresh
 failed, a banner says why with Retry, and the lists say how old they are. A right-click or Control-click shows the menu:
 open Desk, quit, your open PRs and the reviews that need you, each opening its page. A nudge also comes as a macOS notification, unless Settings
 → General turns them off. A review asked of you by name comes as one when it is asked, however new its PR; one asked only of a team
@@ -89,48 +89,24 @@ of yours waits until its PR is a day old, so a teammate can take it first.
 
 ## Focus
 
-Focus (⌘2) has today's date beside its title: everything of yours on one page. How large an item is drawn
-is all the page says about how much it matters, and an item only grows or shrinks. On the left, **Now** as large cards
-(with the PR's facts and its press) and **Next** as medium ones; on the right, **Can wait** as small items and
-**Background** as quiet ones. Every item, at any size, shows what it is, its name, its title and a line of detail (a
-PR's ticket, approvals and CI; a review's author, size and risk; a ticket's status, sprint or backlog, and priority),
-and how long it has waited when it waits on something (your unsent review shows none: GitHub gives Desk no time
-for it). When nothing is urgent the page says so and forces nothing to
-the top; the title's right side says "2 to act on now · 12 in all".
+Focus (⌘2) shows the page the master session draws for you, `focus.html` in its folder
+(`~/Library/Application Support/Fhenix Desk/master/`): what matters, what needs a look and what comes next, in whatever
+form the master picks. Desk only shows it, again within a couple of seconds whenever the file changes, and never asks
+for one: the master alone draws and redraws it. Its links open in your browser, and the page has no way into Desk.
+Until the master has drawn one, Focus says so.
 
-The items: each of your open PRs by its own state on GitHub (a PR's session has no say), the reviews you started on
-GitHub and have not sent, the reviews asked of you by name, the first three asked of a team of yours or open to anyone
-(then a link to Reviews; one the master ranked is listed whatever the count), the Jira moves Desk suggests (with Move and Dismiss at any size), your tickets in progress
-with no PR yet, the sprint tickets of yours nothing has started (tell the master "start PRO-123"), and your PRs merged
-today.
-
-Without a ranking, each item's own state sets its size: Now for CI failed, conflicts, changes requested and ready to
-merge; Next for open threads, a needed rebase, a self-reviewed draft, a review asked of you by name, your unsent review
-and a ticket in progress; Can wait for other drafts, the other reviews, Jira moves and tickets to start; Background for
-PRs waiting on review and today's merges. When the master writes `focus.json` in its folder, the items it names take
-its level and its order:
+The menu bar's list of what needs you ranks your items as Focus did before the page: each item's own state (Now for CI
+failed, conflicts, changes requested and ready to merge; Next for open threads, a needed rebase, a self-reviewed draft,
+a review asked of you by name, your unsent review and a ticket in progress), or the master's `focus.json` in its folder
+where it names an item:
 
 ```json
 {"rankedAt": "2026-11-22T09:10:00Z",
  "items": [{"id": "FhenixProtocol/cofhe#1186", "level": 3}, {"id": "PRO-670", "level": 2}]}
 ```
 
-`level` is 3 Now, 2 Next, 1 Can wait, 0 Background; `id` is `owner/name#number` or a ticket key; the file is rewritten
-whole with each ranking, and Desk reads it with its local scan. Desk remembers what each item was when it first read a
-ranking. An item that has since become something else, something Desk would put higher than it stood (CI failed on a
-PR the master had put in Background, say), Desk lifts to its own level, first, with a **New** chip; so is an item that
-was not there then and would show at Next or above. A push or a comment alone lifts nothing, nor does a change in how
-many threads are open. The chip goes with the master's next ranking (a new `rankedAt`), and when Desk relaunches: what
-it remembers is kept in memory, so after a relaunch only later changes lift. A ranking never expires: a `focus.json`
-left by a master that stopped still sets the sizes until the file is replaced or removed. None of the master's words
-show on the page.
-
-A click on an item, or Return on the one J and K walked to, opens the PR's page here, or the ticket in Jira. M shows
-the master in iTerm. The reviews follow the Reviews screen's filters.
-
-Until GitHub has answered, Focus names the sources it is still reading over grey placeholder bars. If GitHub never
-answered, it says so with GitHub's error and Retry. A source that failed after loading shows a banner over its last
-good items. All clear shows only once every source answered without an error.
+`level` is 3 Now, 2 Next, 1 Can wait, 0 Background; `id` is `owner/name#number` or a ticket key. An item that has since
+become something Desk would put higher leads, until the next ranking.
 
 ## Tasks
 
@@ -162,8 +138,7 @@ behind its base, or its base merged) in colour when there are any. On the right,
 what it waits on (CI failed, Ready to merge, Waiting on review, a draft…), then three columns say in words its
 self-review (the `local-reviewed` label), its CI, and its review (approved, the review gate's count of approvals,
 changes requested, or waiting), so they line up down the page; then when the PR last moved. A click on a row opens the
-PR's page. J, K and the arrows walk heads and PRs alike, and Return or → opens a PR's page. Focus's large cards of your
-PRs show the same facts.
+PR's page. J, K and the arrows walk heads and PRs alike, and Return or → opens a PR's page.
 
 Your PR's page leads with a back button (or ←) and a breadcrumb to Tasks, its title, which you can edit while it is
 open, and a line led by a badge for where it stands, with its number, branches and size. On the right: Ready for
@@ -194,7 +169,7 @@ One Filters menu holds the rest, and each filter in force shows under the bar as
 approval**, on by default, keeps to the PRs the `review-gate/approvals` status on the head commit says still need one:
 fewer approvals on the latest commit than the risk tier needs, CodeRabbit not done reviewing it yet, or a repo that
 posts no such status at all. "low risk: no approval needed" and a met count drop out. A day limit keeps to the PRs
-opened in the last few days, and you can hide authors. Focus, the sidebar badge and the menu bar's menu follow the
+opened in the last few days, and you can hide authors. The sidebar badge and the menu bar follow the
 same filters. The tier shows as a Risk chip on each row, and PRs CodeRabbit labels `needs-human` come first, with a
 Needs a person chip. Drafts and bot PRs stay out of the queue altogether.
 
@@ -218,7 +193,7 @@ questions with where to look, follows your notes, and posts the comments and the
 together.
 
 Review never leaves the screen you are on: the session runs in a window of its own in iTerm, which comes forward, and
-the review happens there. Review on Focus's cards and on a review page does the same. **Diff**, in the details column
+the review happens there. Review on a review page does the same. **Diff**, in the details column
 and on a review page, swaps the page for the PR's diff, to read here if you want to. The group's PRs sit above the
 diff, base first, to move between them, with your notes under them. While the diff shows, the sidebar folds away to give
 the code the room; it comes back as it was when you leave the diff, and ⌃⌘S shows it in between. The file you are in
@@ -273,7 +248,7 @@ tickets. From the PRs it works out where the ticket should be: `👀 Review Read
 ready, `Done` once they have all merged and one of them landed on the repo's default branch. A revert lands nothing.
 
 Where Jira is behind, Desk suggests the move; it never makes it. Each suggestion waits for your **Move** or
-**Dismiss**: on the Jira screen above the status groups (Move all moves every one), on its item on Focus, and in
+**Dismiss**: on the Jira screen above the status groups (Move all moves every one), and in
 the ticket's details column and under its row. Move runs `acli jira workitem transition`; a ticket still in To Do passes through
 the in-progress status on its way. If Jira refuses, the suggestion turns red with Jira's reason, and Move becomes Retry.
 Dismiss hides the suggestion until the ticket's PRs point it somewhere else. A Jira row shows the suggested status as a

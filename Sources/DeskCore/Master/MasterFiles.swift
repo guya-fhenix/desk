@@ -109,7 +109,8 @@ public struct TaskGraph: Codable, Sendable, Equatable {
 }
 
 /// The folder the master session runs in, under Desk's own: the files Desk writes for it (`graph.json`, `events.jsonl`),
-/// the ones it writes (`asks.json`, `focus.json`, and `handoff.md` before a restart), and its `.claude/settings.json`.
+/// the ones it writes (`asks.json`, `focus.json`, `focus.html`, and `handoff.md` before a restart), and its
+/// `.claude/settings.json`.
 public struct MasterFolder: Sendable {
     public let url: URL
 
@@ -117,6 +118,9 @@ public struct MasterFolder: Sendable {
     public init(url: URL) { self.url = url }
 
     public var path: String { url.path }
+
+    /// The page the master draws for the Focus screen, as it likes: Desk only shows it.
+    public var focusPage: URL { file("focus.html") }
 
     /// Whether `session` is the master Desk started: named `master`, and running here. The only session Stop master
     /// and Restart may remove, since removing any other deletes its worktree and branch. A master you started by hand
