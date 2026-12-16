@@ -78,7 +78,8 @@ public struct ClaudeJob: Sendable, Hashable, Identifiable {
 /// teammate's PRs, by the skill its prompt names; or anything else.
 public enum SessionRole: String, Sendable, Codable {
     case master, worker, review
-    /// The weekly review learning pass Desk starts: a session of its own, never a task.
+    /// A session on the review flow's learning pass (the `review-learning` skill), run by hand in Claude Code: a session
+    /// of its own, never a task.
     case learning
     case other
 
@@ -92,7 +93,7 @@ public enum SessionRole: String, Sendable, Codable {
         let prompt = intent ?? ""
         if prompt.contains("work-on-task") { return .worker }
         if prompt.contains("review-teammate-task") { return .review }
-        if prompt.contains("fhenix-workflow:\(ReviewLearning.skill)") { return .learning }
+        if prompt.contains("fhenix-workflow:review-learning") { return .learning }
         return .other
     }
 }

@@ -30,11 +30,8 @@ struct FocusTab: View {
     @ViewBuilder private func page(_ items: [FocusItem], reviewsLeftOut: Int) -> some View {
         // The sources that have neither answered nor failed yet: until GitHub has, an empty page means nothing.
         let pending = Source.allCases.filter { model.state.lastRefresh[$0] == nil && model.state.errors[$0] == nil }
-        // The review learning pass, while it waits on you: a card of its own, over the items of its level.
-        let learning = model.reviewLearning.flatMap { $0.needsYou ? $0 : nil }
-        let learningDue = learning?.isDue == true
-        let urgent = items.filter { $0.level == .now }.count + (learningDue ? 1 : 0)
-        let count = items.count + (learning == nil ? 0 : 1)
+        let urgent = items.filter { $0.level == .now }.count
+        let count = items.count
         Screen {
             ScreenTitle(title: "Focus", subtitle: Date().formatted(.dateTime.weekday(.wide).day().month(.wide))) {
                 if count > 0 {
@@ -70,25 +67,24 @@ struct FocusTab: View {
                 )
                 .padding(.vertical, 20)
             }
-            if count > 0, !pending.contains(.github) { columns(items, reviewsLeftOut: reviewsLeftOut, learning: learning) }
+            if count > 0, !pending.contains(.github) { columns(items, reviewsLeftOut: reviewsLeftOut) }
             Spacer(minLength: 0)
             KeyHints(hints: [(["J", "K"], "move"), (["↩"], "open"), (["M"], "master"), (["⌘R"], "sync")])
         }
     }
 
     /// Now and Next on the left, Can wait and Background on the right, scrolling together.
-    private func columns(_ items: [FocusItem], reviewsLeftOut: Int, learning: ReviewLearning.Status?) -> some View {
+    private func columns(_ items: [FocusItem], reviewsLeftOut: Int) -> some View {
         let rows = items.map(\.id)
-        let learningDue = learning?.isDue == true
         return ScrollViewReader { proxy in
             ScrollView {
                 HStack(alignment: .top, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
-                        if !items.contains(where: { $0.level == .now }), !learningDue {
+                        if !items.contains(where: { $0.level == .now }) {
                             Text("Nothing is urgent right now.").foregroundStyle(Theme.quiet).padding(.bottom, 4)
                         }
-                        group(.now, items, learning: learningDue ? learning : nil)
-                        group(.next, items, learning: learningDue ? nil : learning)
+                        group(.now, items)
+                        group(.next, items)
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     VStack(alignment: .leading, spacing: 8) {
@@ -128,13 +124,11 @@ struct FocusTab: View {
         }
     }
 
-    /// One level's items under its label, the review learning card first when it is at this level; nothing for a level
-    /// with none.
-    @ViewBuilder private func group(_ level: FocusLevel, _ items: [FocusItem], learning: ReviewLearning.Status? = nil) -> some View {
+    /// One level's items under its label; nothing for a level with none.
+    @ViewBuilder private func group(_ level: FocusLevel, _ items: [FocusItem]) -> some View {
         let shown = items.filter { $0.level == level }
-        if !shown.isEmpty || learning != nil {
+        if !shown.isEmpty {
             SectionLabel(level.title).padding(.top, level == .now || level == .canWait ? 0 : 6)
-            if let learning { ReviewLearningCard(status: learning, model: model) }
             ForEach(shown) { item in
                 FocusCard(item: item, model: model, selected: selection == item.id) { open(item) }
                     .id(item.id)

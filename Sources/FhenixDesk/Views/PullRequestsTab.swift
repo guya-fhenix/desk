@@ -1,8 +1,8 @@
 import DeskCore
 import SwiftUI
 
-/// Tasks, the screen Desk opens on: what needs you (the master's questions, your fixes and merges, drafts to mark ready,
-/// the weekly pass), then the reviews asked of you, then the tasks in progress, and the idle ones folded away. A line a
+/// Tasks, the screen Desk opens on: what needs you (the master's questions, your fixes and merges, drafts to mark ready),
+/// then the reviews asked of you, then the tasks in progress, and the idle ones folded away. A line a
 /// task, saying in one phrase what it waits on; its PRs a line each under it, those that need nothing of you folded. Or
 /// your PRs merged this month. A click or Return opens a PR's page; a task has no page.
 struct PullRequestsTab: View {
@@ -30,7 +30,6 @@ struct PullRequestsTab: View {
 
     /// At most this many reviews show; All reviews → has the rest.
     static let reviewLines = 5
-    static let weeklyID = "weekly"
     static let foldPrefix = "fold:"
     static func reviewID(_ group: QueueGroup) -> String { "review:" + group.id }
 
@@ -159,12 +158,11 @@ struct PullRequestsTab: View {
     private func lines(_ board: TaskBoard, shown: [String]) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                SectionLabel("Needs you", count: board.needsYouCount, tone: board.needsYouCount > 0 ? Theme.danger : Theme.quiet)
+                SectionLabel("Needs you", count: board.needsYou.count, tone: board.needsYou.isEmpty ? Theme.quiet : Theme.danger)
                     .padding(.top, 4)
                 box {
-                    if board.weekly { weeklyLine }
                     ForEach(board.needsYou) { task in taskLines(task, in: .needsYou) }
-                    if board.needsYouCount == 0 {
+                    if board.needsYou.isEmpty {
                         Text("Nothing waits on you.").foregroundStyle(Theme.quiet).padding(EdgeInsets(top: 9, leading: 16, bottom: 9, trailing: 16))
                     }
                 }
@@ -246,26 +244,6 @@ struct PullRequestsTab: View {
             .onHover { hovered = $0 ? line.id : hovered == line.id ? nil : hovered }
             .contextMenu { menu(line.id) }
         }
-    }
-
-    /// The weekly review learning pass, while it is due or started and not finished: its press is the sidebar card's.
-    private var weeklyLine: some View {
-        let status = model.reviewLearning
-        return HStack(spacing: 10) {
-            ReviewLearningIcon().frame(width: 16)
-            Text("Weekly review learning · cofhe").lineLimit(1)
-            Spacer(minLength: 8)
-            Text(status?.words ?? "").scaled(.secondary.weight(.medium)).foregroundStyle(Theme.warn).lineLimit(1)
-            if let title = status?.pressTitle {
-                Button(title) { model.pressReviewLearning() }.buttonStyle(.desk(.secondary, .small)).disabled(model.startingReviewLearning)
-            }
-        }
-        .padding(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-        .background(selection == Self.weeklyID ? Theme.tint : Color.clear)
-        .id(Self.weeklyID)
-        .contentShape(Rectangle())
-        .onTapGesture { selection = Self.weeklyID }
-        .help(model.reviewLearningError ?? status?.detail() ?? "")
     }
 
     /// A review asked of you: a PR, or a stack's or a ticket's PRs together, with the press that starts its session.
@@ -357,7 +335,7 @@ struct PullRequestsTab: View {
     private func header(_ all: TaskBoard, open: Int, merged: Int, shown: [String]) -> some View {
         let title = HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("Tasks").scaled(.title).tracking(-0.3)
-            Text("\(all.needsYouCount) need\(all.needsYouCount == 1 ? "s" : "") you · \(all.inProgress.count) in progress · \(all.idle.count) idle")
+            Text("\(all.needsYou.count) need\(all.needsYou.count == 1 ? "s" : "") you · \(all.inProgress.count) in progress · \(all.idle.count) idle")
                 .scaled(.code).foregroundStyle(Theme.quiet)
         }
         .fixedSize()
@@ -403,7 +381,7 @@ struct PullRequestsTab: View {
         func ids(_ tasks: [WorkTask], _ section: TaskSection) -> [String] {
             tasks.flatMap { Self.lines(of: $0, in: section, expanded: expanded, parents: parents).map(\.id) }
         }
-        return (board.weekly ? [Self.weeklyID] : []) + ids(board.needsYou, .needsYou)
+        return ids(board.needsYou, .needsYou)
             + board.reviews.prefix(Self.reviewLines).map(Self.reviewID) + ids(board.inProgress, .inProgress)
             + (showIdle ? ids(board.idle, .idle) : [])
     }
@@ -440,8 +418,7 @@ struct PullRequestsTab: View {
     }
 
     /// The tasks by section, each most recently moved first; the reviews asked of you within the Reviews screen's own
-    /// filters, a stack's or a ticket's PRs together; and the weekly pass while it is due or started. The sidebar's count
-    /// reads it too.
+    /// filters, a stack's or a ticket's PRs together. The sidebar's count reads it too.
     static func board(_ tasks: [WorkTask], model: AppModel, filters: ReviewFilters, search: String = "") -> TaskBoard {
         let asked = model.state.askedTasks
         var board = TaskBoard()
@@ -452,9 +429,6 @@ struct PullRequestsTab: View {
             case .idle: board.idle.append(task)
             }
         }
-        // There while the pass's repo is tracked, as its sidebar card is.
-        let tracked = model.state.gitScan == nil || model.reviewLearningClone != nil
-        board.weekly = tracked && model.reviewLearning?.wantsYou == true && search.isEmpty
         let reviews = model.state.reviewQueue(.onMe, days: filters.window, hiding: filters.hidden, needingApproval: filters.needsApproval)
             .filter { model.state.reviewNeed(for: $0) != nil && $0.matches(search: search) }
         board.reviews = ReviewsTab.groups(reviews, model: model)
@@ -467,13 +441,11 @@ struct PullRequestsTab: View {
     }
 
     /// What a click or Return does on a line: your PR's page, with its line selected behind it for the way back; a
-    /// review's page; the weekly pass's press; and on a task or a fold line, its PRs shown or folded. A task has no page.
+    /// review's page; and on a task or a fold line, its PRs shown or folded. A task has no page.
     private func open(_ id: String) {
         selection = id
         if model.yourPullRequest(id) != nil {
             path.append(.pr(id))
-        } else if id == Self.weeklyID {
-            model.pressReviewLearning()
         } else if id.hasPrefix(Self.foldPrefix) {
             expanded.formSymmetricDifference([String(id.dropFirst(Self.foldPrefix.count))])
         } else if let group = Self.board(tasks, model: model, filters: filters, search: search).reviews.first(where: { Self.reviewID($0) == id }),
@@ -492,17 +464,15 @@ struct PullRequestsTab: View {
     }
 }
 
-/// The open tasks by section, the reviews asked of you, and whether the weekly pass shows.
+/// The open tasks by section, and the reviews asked of you.
 struct TaskBoard {
     var needsYou: [WorkTask] = []
     var inProgress: [WorkTask] = []
     var idle: [WorkTask] = []
     var reviews: [QueueGroup] = []
-    var weekly = false
 
-    var needsYouCount: Int { needsYou.count + (weekly ? 1 : 0) }
     /// The sidebar's count for Tasks: what needs you and the reviews asked of you, the answer to "how much needs me?".
-    var count: Int { needsYouCount + reviews.count }
+    var count: Int { needsYou.count + reviews.count }
 }
 
 /// One line of a task on the Tasks screen.
