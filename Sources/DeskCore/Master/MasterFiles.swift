@@ -177,10 +177,16 @@ public struct MasterFolder: Sendable {
     }
 
     /// The master's open questions. A file it has not written yet, or one it is halfway through writing, reads as none.
+    /// Each ask is read on its own, so one Desk cannot read (a field missing, a date in another form) drops only itself:
+    /// read as one array, a single bad ask emptied the whole list.
     public func asks() -> [MasterAsk] {
-        struct File: Decodable { var asks: [MasterAsk] }
+        struct Lenient: Decodable {
+            var ask: MasterAsk?
+            init(from decoder: any Decoder) throws { ask = try? MasterAsk(from: decoder) }
+        }
+        struct File: Decodable { var asks: [Lenient] }
         guard let data = try? Data(contentsOf: file("asks.json")) else { return [] }
-        return (try? JSON.decoder().decode(File.self, from: data))?.asks ?? []
+        return (try? JSON.decoder().decode(File.self, from: data))?.asks.compactMap(\.ask) ?? []
     }
 
     /// The master's ranking of the Focus page. With no file, none, and Desk ranks on its own. A file that does not read,

@@ -33,7 +33,8 @@ public struct DeskConfig: Codable, Sendable, Equatable {
     public var claudePath: String = ""
     /// The Atlassian CLI. It owns the Jira credentials, the way `gh` owns the GitHub ones.
     public var acliPath: String = ""
-    /// Whether what Desk notifies you about also goes to the master session, as lines of `events.jsonl`.
+    /// Whether what Desk would notify you about goes to the master session, as lines of `events.jsonl`, whether or not
+    /// notifications are on.
     public var sendEvents: Bool = true
     /// The folders the master session can see besides its own. Nil follows `repoRoots`, so it starts as your repo roots
     /// and keeps up with them until you edit the list.

@@ -272,7 +272,13 @@ public struct DeskState: Sendable {
     /// What `graph.json` gets on this refresh.
     public func taskGraph(now: Date = Date()) -> TaskGraph { TaskGraph(tasks: tasks, tickets: tickets, asked: askedTasks, now: now) }
 
-    /// The `events.jsonl` lines for nudges Desk just notified you about: each one that names a PR, with its task.
+    /// Whether a nudge goes to the master with no banner: a PR ready to merge that a worker carries. The worker asks you
+    /// through the master before it merges, so a banner would say it twice. Banners stay for the PRs no worker carries.
+    public func isQuiet(_ nudge: Nudge) -> Bool {
+        nudge.kind == .readyToMerge && tasks.first { $0.pullRequests.contains { $0.url == nudge.url } }?.worker != nil
+    }
+
+    /// The `events.jsonl` lines for new nudges: each one that names a PR, with its task.
     public func masterEvents(for nudges: [Nudge], now: Date = Date()) -> [MasterEvent] {
         nudges.compactMap { nudge in
             guard let url = nudge.url, let key = ClaudeJobs.prKey(url) else { return nil }

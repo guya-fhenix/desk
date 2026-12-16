@@ -63,6 +63,10 @@ import Testing
         var state = DeskState(config: DeskConfig())
         state.asks = master.asks()
         #expect(state.askedTasks == ["PRO-650"])
+        // One ask Desk cannot read, here with no text, costs only itself.
+        try #"{"asks": [{"id": "bad", "task": "PRO-1"}, {"id": "PRO-650-3", "task": "PRO-650", "text": "mark ready?"}]}"#
+            .write(to: master.url.appendingPathComponent("asks.json"), atomically: true, encoding: .utf8)
+        #expect(master.asks().map(\.id) == ["PRO-650-3"])
         try #"{"asks": [{"id": "#.write(to: master.url.appendingPathComponent("asks.json"), atomically: true, encoding: .utf8)
         #expect(master.asks().isEmpty)
     }

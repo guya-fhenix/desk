@@ -572,7 +572,7 @@ private struct MasterSettings: View {
         ) {
             SettingsRow("Also sees", note: "Empty sees your repo roots.") { RepoRootsField(text: $draft.masterFoldersText) }
             SettingsRow("Events to the master") {
-                Text("What Desk notifies you about on GitHub, as lines of events.jsonl for the master to route.")
+                Text("What Desk would notify you about on GitHub, as lines of events.jsonl for the master to route, whether or not notifications are on.")
                     .foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
             } trailing: {
                 Toggle("Send events to the master", isOn: $draft.config.sendEvents).toggleStyle(.switch).controlSize(.mini).labelsHidden()

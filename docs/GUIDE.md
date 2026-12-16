@@ -323,10 +323,12 @@ listed, both by each question's `task`; a review ask has a `pr` and no task. It 
 Desk feeds the master through two files in its folder. `graph.json` holds the tasks, their PRs and their workers, and
 for a task on a ticket of yours whether that ticket is in the active sprint or the backlog (`placement`), rewritten once
 every source has answered and whenever the tasks change. `events.jsonl` gets one line for each new nudge
-(CI failed, a conflict or a base to rebase onto, changes requested, new review threads, ready to merge, a review asked
-of you), whether or not Settings → General turns notifications off, and a PR ready to merge whether or not a worker
-carries it. The master routes each to the task's worker or to you. Only the installed app writes events: a build
-without a bundle sends no notifications.
+Desk would notify you about (CI failed, a conflict or a base to rebase onto, changes requested, new review threads,
+ready to merge, a review asked of you), whether or not Settings → General turns notifications off. A PR ready to merge
+that a worker carries goes to the master with no banner: the worker asks you through the master before it merges.
+Banners stay for the PRs no worker carries. The master routes each event to the task's worker or to you. Only the
+installed app writes events: a build without a bundle must not mark nudges seen in the installed app's
+`notified.json`, so it sends neither banners nor events.
 
 Settings → Master shows whether the master runs and where, the folders it also sees (your repo roots until you list
 others; written to the master folder's `.claude/settings.json`, for the next time it starts), whether Desk sends it

@@ -299,7 +299,7 @@ final class AppModel {
             focusSeenAt = state.focusRanking?.rankedAt
             state.focusSeen = state.focusRanking == nil ? nil : state.focusKinds()
         }
-        let fresh = notifier.deliver(state.nudges, post: config.notificationsEnabled && allSourcesReported)
+        let fresh = notifier.deliver(state.nudges, post: config.notificationsEnabled && allSourcesReported, quiet: state.isQuiet)
         writeMasterFiles(fresh: fresh)
         if allSourcesReported, case .due(let lastFinished, _) = reviewLearning {
             notifier.deliverReviewLearningDue(lastFinished: lastFinished, post: config.notificationsEnabled)
@@ -317,8 +317,9 @@ final class AppModel {
     }
 
     /// `graph.json` once every source has answered, so the master never routes by half a graph, and again whenever the
-    /// tasks change; and each new nudge as a line of `events.jsonl`, while events are on, whether or not notifications
-    /// are. The nudges that were there before every source answered were only marked seen, and stop at the guard.
+    /// tasks change; and each new nudge Desk would notify you about as a line of `events.jsonl`, while events are on,
+    /// whether or not notifications are. The nudges that were there before every source answered were only marked seen,
+    /// and stop at the guard.
     private func writeMasterFiles(fresh: [Nudge]) {
         guard allSourcesReported else { return }
         let graph = state.taskGraph()
