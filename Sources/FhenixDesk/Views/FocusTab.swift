@@ -4,8 +4,8 @@ import WebKit
 
 /// The page the master session draws for you, `master/focus.html`: what matters, what needs a look, what comes next, in
 /// whatever form it picks. Desk only shows it, and shows it again whenever the file changes; it never asks for one.
-/// Its links open in your browser, and the page has no way into Desk: no script bridge, nothing but the file and the
-/// folder it sits in.
+/// Its web links open in your browser, and the page has no way into Desk: no scripts run, and nothing loads but the
+/// file and what sits beside it in its folder.
 struct FocusTab: View {
     @Environment(AppModel.self) private var model
     /// The page's modification date as last read; nil while there is no page.
@@ -53,7 +53,7 @@ struct FocusTab: View {
 }
 
 /// The page in a web view, loaded again each time `drawn` moves. A load of the page itself, or of a place in it, stays;
-/// anything else a link or the page asks for opens in the default browser.
+/// a web or mail link opens in the default browser or mail app, and anything else goes nowhere.
 private struct FocusPageView: NSViewRepresentable {
     var page: URL
     var drawn: Date
@@ -61,7 +61,11 @@ private struct FocusPageView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(page: page) }
 
     func makeNSView(context: Context) -> WKWebView {
-        let view = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        let configuration = WKWebViewConfiguration()
+        // The page is drawn from text others wrote (PR titles, ticket summaries): with scripts on, a stray tag in one
+        // could click links or open windows by itself.
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = false
+        let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         return view
@@ -84,15 +88,22 @@ private struct FocusPageView: NSViewRepresentable {
                      decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
             guard let url = action.request.url else { return decisionHandler(.cancel) }
             if url.isFileURL, url.standardizedFileURL.path == page.standardizedFileURL.path { return decisionHandler(.allow) }
-            if action.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
+            if action.navigationType == .linkActivated { Self.open(url) }
             decisionHandler(.cancel)
         }
 
         /// A link meant for a new window: the browser's.
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let url = action.request.url { NSWorkspace.shared.open(url) }
+            if let url = action.request.url { Self.open(url) }
             return nil
+        }
+
+        /// Only the web and mail: any other scheme would hand the page an app (ssh, a script in its folder, a settings
+        /// pane).
+        private static func open(_ url: URL) {
+            guard ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") else { return }
+            NSWorkspace.shared.open(url)
         }
     }
 }

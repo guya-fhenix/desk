@@ -80,8 +80,8 @@ key or summary, and has commands: Open master in iTerm, Sync now, Settings. ↩ 
 one in the review queue on Reviews, a ticket on Jira. ⌘↩ opens it on GitHub or Jira. A PR on none of those screens
 opens on GitHub.
 
-A click on the menu bar item shows a popover: the master with Open, what needs you (your items at Now and Next, ranked as
-under Focus, each opening Desk on it), the sync line and Open Desk. When GitHub's last refresh
+A click on the menu bar item shows a popover: the master with Open, what needs you (all your items at Now and Next, ranked
+as the Focus section below says, each opening Desk on it), the sync line and Open Desk. When GitHub's last refresh
 failed, a banner says why with Retry, and the lists say how old they are. A right-click or Control-click shows the menu:
 open Desk, quit, your open PRs and the reviews that need you, each opening its page. A nudge also comes as a macOS notification, unless Settings
 → General turns them off. A review asked of you by name comes as one when it is asked, however new its PR; one asked only of a team
@@ -92,7 +92,8 @@ of yours waits until its PR is a day old, so a teammate can take it first.
 Focus (⌘2) shows the page the master session draws for you, `focus.html` in its folder
 (`~/Library/Application Support/Fhenix Desk/master/`): what matters, what needs a look and what comes next, in whatever
 form the master picks. Desk only shows it, again within a couple of seconds whenever the file changes, and never asks
-for one: the master alone draws and redraws it. Its links open in your browser, and the page has no way into Desk.
+for one: the master alone draws and redraws it. Its web links open in your browser, it runs no scripts,
+and it has no way into Desk.
 Until the master has drawn one, Focus says so.
 
 The menu bar's list of what needs you ranks your items as Focus did before the page: each item's own state (Now for CI

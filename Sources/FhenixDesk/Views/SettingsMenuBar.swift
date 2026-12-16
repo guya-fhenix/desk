@@ -1,8 +1,8 @@
 import DeskCore
 import SwiftUI
 
-/// What a primary click on the menu bar item shows: who you are, the master, what needs you — the rows Focus counts,
-/// each a press away — and Open Desk. While GitHub's last refresh failed it says so on top, with Retry and Settings, and
+/// What a primary click on the menu bar item shows: who you are, the master, what needs you — your items at Now and
+/// Next, each a press away — and Open Desk. While GitHub's last refresh failed it says so on top, with Retry and Settings, and
 /// greys the list it kept, marked with when it was read.
 struct SettingsMenuBarPopover: View {
     @Environment(AppModel.self) private var model
@@ -31,15 +31,12 @@ struct SettingsMenuBarPopover: View {
                 if needs.isEmpty {
                     Text("Nothing waits on you.").scaled(.secondary).foregroundStyle(Theme.quiet).padding(.horizontal, 8).padding(.vertical, 6)
                 }
-                ForEach(needs.prefix(5)) { item in
+                // ponytail: every item, uncapped: Focus no longer lists them, so a "more" press had nowhere to go. A scroll
+                // view if the list ever outgrows the screen.
+                ForEach(needs) { item in
                     row(dot: item.dot, title: item.title, line: item.line, age: item.date) { go(item.open) }
                 }
                 .opacity(stale ? 0.55 : 1)
-                if needs.count > 5 {
-                    Button("\(needs.count - 5) more in Focus") { go { model.pendingTab = .focus; AppDelegate.openDesk?() } }
-                        .buttonStyle(.plain).scaled(.secondary).foregroundStyle(Theme.accentInk)
-                        .padding(.horizontal, 8).padding(.vertical, 6)
-                }
             }
             .padding(.horizontal, 6)
             foot.padding(.top, 6)
@@ -186,7 +183,7 @@ struct SettingsMenuBarPopover: View {
         var open: () -> Void
     }
 
-    /// What Focus counts, in its order: its items at Now and Next. Each opens the Desk on it.
+    /// Your items at Now and Next, most important first. Each opens the Desk on it.
     private var needsYou: [Item] {
         let model = model
         return model.focus(filters).filter { $0.level >= .next }.map { item in
