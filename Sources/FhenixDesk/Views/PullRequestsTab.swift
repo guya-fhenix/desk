@@ -549,8 +549,7 @@ struct PullRequestRow: View {
 /// A PR of yours fact by fact: whether it's a draft, its self-review, its CI, its review, its open threads, and its branch
 /// against its base. On a card's row its self-review, CI and review each take a column, in words with a mark coloured by
 /// how it reads; threads and the branch join the line under the title, in colour, only when there is something to fix.
-/// Nothing is summed into one word: the card's chip says when the task is ready to merge. Focus's large cards spell the
-/// facts out too.
+/// Nothing is summed into one word: the card's chip says when the task is ready to merge.
 struct PullRequestFacets: View {
     var pr: PullRequest
     var rebase: RebaseReason?
@@ -569,7 +568,7 @@ struct PullRequestFacets: View {
 
     enum Tone { case ok, bad, warn, neutral }
 
-    /// A fact as a mark, the words a card's row says, the words for Focus's cards and the hover, and how it reads: fine,
+    /// A fact as a mark, the words a card's row says, the words for the hover, and how it reads: fine,
     /// to fix, under way or to look at, neutral.
     struct Fact {
         var symbol: String?
@@ -580,18 +579,8 @@ struct PullRequestFacets: View {
         var tone: Tone
     }
 
-    var facts: [Fact] { [state, selfReview, ci, review, threads, branch] }
-
     /// Threads and the branch, where either has something to say: the row puts them under its title.
     var flags: [Fact] { [threads, branch].filter { $0.row != nil } }
-
-    /// The facts' names where there's room to spell them: Focus's large cards.
-    static let labels = ["State", "Self-review", "CI", "Review", "Threads", "Branch"]
-
-    private var state: Fact {
-        pr.isDraft ? Fact(words: "Draft, not asked of reviewers", tone: .neutral)
-            : Fact(words: "Open for review", tone: .neutral)
-    }
 
     /// Done or not, draft or open alike: the local-reviewed label the self-review sets when it passes.
     private var selfReview: Fact {

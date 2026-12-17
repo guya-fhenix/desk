@@ -90,7 +90,7 @@ struct TicketsTab: View {
                             .plainListRow().selectionDisabled()
                             // Tagged by the move, not the ticket: the ticket has its own row in its status group below.
                             ForEach(moves, id: \.moveKey) { drift in
-                                ListRow(selected: selection == drift.moveKey) { MoveRow(drift: drift, model: model, keyWidth: 72) }
+                                ListRow(selected: selection == drift.moveKey) { MoveRow(drift: drift, model: model) }
                             }
                         }
                         ForEach(groups) { group in
@@ -419,18 +419,16 @@ private struct TicketSessionRow: View {
     }
 }
 
-/// A move the app suggests, as a row of the Jira screen's Suggested moves and Focus's Jira moves: the ticket's key in
+/// A move the app suggests, as a row of the Jira screen's Suggested moves: the ticket's key in
 /// DM Mono, its summary, the move and the pull requests behind it, why Jira refused it if it did, and the two presses.
 struct MoveRow: View {
     var drift: TicketDrift
     var model: AppModel
-    /// The key's column: the Jira table's, or Focus's wider one.
-    var keyWidth: CGFloat
 
     var body: some View {
         let error = model.ticketMoveErrors[drift.ticket.key]
         HStack(alignment: .center, spacing: 12) {
-            Text(drift.ticket.key).scaled(.code).foregroundStyle(Theme.quiet).frame(width: keyWidth, alignment: .leading)
+            Text(drift.ticket.key).scaled(.code).foregroundStyle(Theme.quiet).frame(width: 72, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(drift.ticket.summary)\(Text(" · \(drift.ticket.status) → \(drift.target)").foregroundStyle(Theme.quiet))").lineLimit(1)
                 Text(error.map { "Jira refused: \($0)" } ?? "Because \(drift.because)")

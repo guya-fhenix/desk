@@ -258,7 +258,7 @@ import Testing
     }
 
     /// Needs approval keeps what the review gate has not passed — short of approvals, waiting for CodeRabbit, words it
-    /// does not know, or no gate at all — and drops what it has; needs-human still comes first, and Focus follows it (FocusTests).
+    /// does not know, or no gate at all — and drops what it has; needs-human still comes first.
     @Test func needsApprovalKeepsWhatTheGateHasNotPassed() {
         var state = DeskState(config: DeskConfig())
         func pr(_ number: Int, _ gate: String?) -> PullRequest {
