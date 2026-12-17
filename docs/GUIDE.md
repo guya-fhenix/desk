@@ -55,9 +55,9 @@ sidebar, white details columns, small uppercase section labels, Instrument Sans 
 Appearance picks System, Light or Dark, and the accent (indigo, teal, violet or graphite); both apply at once. The
 fonts ship inside the app, with their licences (SIL Open Font License) in `Resources/Fonts`.
 
-The sidebar has the app's mark, Search (⌘K), and Tasks, Focus, Reviews and Jira, each with a count of the rows it opens
-on (Tasks counts its open tasks; Focus, the master's page, has no count). ⌘1 to ⌘4 pick a screen,
-and the window opens on Tasks. The sidebar collapses with its toggle or
+The sidebar has the app's mark, Search (⌘K), and Focus, Tasks, Reviews and Jira, each with a count of the rows it opens
+on (Focus, the master's page, has none; Tasks counts its open tasks). ⌘1 to ⌘4 pick a screen,
+and the window opens on Focus. The sidebar collapses with its toggle or
 View → Show/Hide Sidebar (⌃⌘S). At its foot, the Master block is the master session: under its name, whether one runs (not
 running, starting, running, restarting), and no more; it opens the Master
 screen, or Start starts a master. Desk never says what a session is doing, or what the master or a worker asked you: you follow the first in `claude agents` and the second in the master's pane. Under it, one status block says how the sync stands: when every
@@ -89,7 +89,7 @@ of yours waits until its PR is a day old, so a teammate can take it first.
 
 ## Focus
 
-Focus (⌘2) shows the page the master session draws for you, `focus.html` in its folder
+The window opens on Focus (⌘1), which shows the page the master session draws for you, `focus.html` in its folder
 (`~/Library/Application Support/Fhenix Desk/master/`): what matters, what needs a look and what comes next, in whatever
 form the master picks. Desk only shows it, again within a couple of seconds whenever the file changes, and never asks
 for one: the master alone draws and redraws it. Its web links open in your browser, it runs no scripts,
@@ -103,7 +103,7 @@ investigation of errors in the cloud (named after the session), or from a PR wit
 root). A ticket's task holds every open PR of yours that names it, in any repo, and the PRs stacked on them; a worker
 that opens a PR with no key keeps it in its own task. Nothing of it is stored: every refresh works it out again.
 
-Tasks is the screen Desk opens on (⌘1). Open shows each task as a card, Merged lists your PRs merged in the last month;
+Tasks (⌘2): Open shows each task as a card, Merged lists your PRs merged in the last month;
 ⌃Tab and ⌃⇧Tab flip between the two. The cards that have a PR waiting on a press of yours (a conflict, red CI, changes
 requested, an open thread, or ready to merge) come first under **Your move**, the rest under **Other tasks**, each most
 recently moved first; with nothing your move there are no labels. Your move goes by the PRs' state on GitHub alone,

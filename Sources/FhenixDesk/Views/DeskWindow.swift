@@ -6,8 +6,8 @@ struct DeskWindow: View {
     static let id = "desk"
 
     enum Tab: String, CaseIterable, Identifiable {
-        // In the sidebar's order, which gives each its ⌘ number: Tasks ⌘1, the screen Desk opens on, then Focus ⌘2.
-        case pullRequests, focus, reviews, tickets
+        // In the sidebar's order, which gives each its ⌘ number: Focus ⌘1, the screen Desk opens on, then Tasks ⌘2.
+        case focus, pullRequests, reviews, tickets
 
         var id: Tab { self }
 
@@ -22,7 +22,7 @@ struct DeskWindow: View {
     }
 
     @Environment(AppModel.self) private var model
-    @State private var tab: Tab = Tab(rawValue: ProcessInfo.processInfo.environment["FHENIX_DESK_OPEN_WINDOW"] ?? "") ?? .pullRequests
+    @State private var tab: Tab = Tab(rawValue: ProcessInfo.processInfo.environment["FHENIX_DESK_OPEN_WINDOW"] ?? "") ?? .focus
     /// Whether the sidebar shows, as its toggle and ⌃⌘S leave it; setup hides it without changing this.
     @State private var columns = NavigationSplitViewVisibility.all
     /// How many review diffs are on screen — two for a moment, as one replaces another — and the sidebar as it was before
