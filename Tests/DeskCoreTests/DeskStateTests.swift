@@ -150,26 +150,19 @@ import Testing
         #expect(state.nudges.filter { $0.kind == .reviewRequested }.map(\.url) == [ready.url])
     }
 
-    /// Focus offers your sprint's to-do tickets that nothing has started yet.
-    @Test func focusOffersTheTicketsNothingHasStarted() {
-        var config = DeskConfig()
-        config.jiraProjectKey = "PRO"
-        var state = DeskState(config: config)
-        state.github = GitHubSnapshot(
-            login: "me", mine: [Fixtures.pr(number: 1, title: "PRO-2 the fix", head: "x")], reviewRequests: [],
-            mergedRecent: [Fixtures.pr(number: 2, title: "PRO-6 done already", head: "y", merged: Fixtures.t0)], fetchedAt: Fixtures.t0
-        )
-        state.tickets = [
-            Fixtures.ticket("PRO-1", category: .todo, status: "To Do"),
-            Fixtures.ticket("PRO-2", category: .todo, status: "To Do"),
-            Fixtures.ticket("PRO-3", category: .inProgress),
-            Fixtures.ticket("PRO-4", category: .todo, status: "To Do", placement: .backlog),
-            Fixtures.ticket("PRO-5", category: .todo, status: "To Do", assignedToMe: false),
-            Fixtures.ticket("PRO-6", category: .todo, status: "To Do"),
-        ]
+    /// The menu bar's reviews: asked of you by name, not only of a team of yours, inside the Reviews screen's filters.
+    @Test func reviewsAskedOfYouAreTheOnesAskedByName() {
+        var state = state
+        var byName = Fixtures.pr(number: 1, head: "a", author: "alice")
+        byName.requestedReviewers = ["me"]
+        let ofTeam = Fixtures.pr(number: 2, head: "b", author: "alice")
+        var old = Fixtures.pr(number: 3, head: "c", author: "bob", created: Fixtures.t0 - 30 * 86_400)
+        old.requestedReviewers = ["me"]
+        state.github?.reviewRequests = [byName, ofTeam, old]
         state.recompute(now: Fixtures.t0)
-        // PRO-2 has a PR, PRO-3 is underway, PRO-4 waits in the backlog, PRO-5 is someone else's, PRO-6's PR merged.
-        #expect(state.ticketsToStart.map(\.key) == ["PRO-1"])
+        #expect(state.reviewsAskedOfYou(now: Fixtures.t0).map(\.number) == [1, 3])
+        #expect(state.reviewsAskedOfYou(days: 14, now: Fixtures.t0).map(\.number) == [1])
+        #expect(state.reviewsAskedOfYou(hiding: ["alice"], now: Fixtures.t0).map(\.number) == [3])
     }
 
     @Test func stateMarksWhichPullRequestsWaitOnYourReview() {

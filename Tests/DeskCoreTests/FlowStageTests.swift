@@ -126,8 +126,5 @@ import Testing
         #expect(state.pullRequest(of: planning) == nil)
         // It touched two PRs of yours; the one naming its ticket is the one it opened.
         #expect(state.pullRequest(of: opened)?.number == 1)
-        // A ticket with a session on it is under way, not one to start.
-        state.tickets = [Fixtures.ticket("PRO-8", category: .todo, status: "To Do"), Fixtures.ticket("PRO-9", category: .todo, status: "To Do")]
-        #expect(state.ticketsToStart.map(\.key) == ["PRO-8"])
     }
 }

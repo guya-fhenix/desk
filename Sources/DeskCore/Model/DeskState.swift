@@ -83,12 +83,6 @@ public struct DeskState: Sendable {
     public private(set) var reviewNeeds: [String: ReviewNeed] = [:]
     /// The questions the master session has open for you, read off its `asks.json` with the local scan.
     public var asks: [MasterAsk] = []
-    /// The master's ranking of the Focus page, read off its `focus.json` with the local scan; nil until it writes one.
-    public var focusRanking: FocusRanking?
-    /// What each Focus item was when Desk first read that ranking, by `FocusItem.rankKey`: what the master ranked by. Nil
-    /// with no ranking, and until every source has answered; then nothing is lifted. Kept in memory only, so after a
-    /// relaunch it is what the items are then, and only later changes lift.
-    public var focusSeen: [String: FocusKind]?
     /// Your work by task: ticket, session started without one, or a stack with neither. See `Linker.tasks`.
     public private(set) var tasks: [WorkTask] = []
 
@@ -146,6 +140,12 @@ public struct DeskState: Sendable {
         guard let days else { return rows.needsHumanFirst }
         let cutoff = now.addingTimeInterval(-TimeInterval(days) * 86_400)
         return rows.filter { $0.createdAt > cutoff }.needsHumanFirst
+    }
+
+    /// The reviews GitHub asks of you by name, not only of a team of yours, inside the Reviews screen's filters: with your
+    /// move on your own tasks, what the menu bar says needs you.
+    public func reviewsAskedOfYou(days: Int? = nil, hiding: Set<String> = [], needingApproval: Bool = false, now: Date = Date()) -> [PullRequest] {
+        reviewQueue(.onMe, days: days, hiding: hiding, needingApproval: needingApproval, now: now).filter { $0.requestedReviewers.contains(login) }
     }
 
     /// Your unfinished tickets. Done is not work, so it never counts here.

@@ -80,8 +80,8 @@ key or summary, and has commands: Open master in iTerm, Sync now, Settings. ↩ 
 one in the review queue on Reviews, a ticket on Jira. ⌘↩ opens it on GitHub or Jira. A PR on none of those screens
 opens on GitHub.
 
-A click on the menu bar item shows a popover: the master with Open, what needs you (all your items at Now and Next, ranked
-as the Focus section below says, each opening Desk on it), the sync line and Open Desk. When GitHub's last refresh
+A click on the menu bar item shows a popover: the master with Open, what needs you (your tasks under Tasks' Your move, by
+the PR that waits on your fix or merge, then the reviews asked of you by name; each opens Desk on its PR), the sync line and Open Desk. When GitHub's last refresh
 failed, a banner says why with Retry, and the lists say how old they are. A right-click or Control-click shows the menu:
 open Desk, quit, your open PRs and the reviews that need you, each opening its page. A nudge also comes as a macOS notification, unless Settings
 → General turns them off. A review asked of you by name comes as one when it is asked, however new its PR; one asked only of a team
@@ -95,19 +95,6 @@ form the master picks. Desk only shows it, again within a couple of seconds when
 for one: the master alone draws and redraws it. Its web links open in your browser, it runs no scripts,
 and it has no way into Desk.
 Until the master has drawn one, Focus says so.
-
-The menu bar's list of what needs you ranks your items as Focus did before the page: each item's own state (Now for CI
-failed, conflicts, changes requested and ready to merge; Next for open threads, a needed rebase, a self-reviewed draft,
-a review asked of you by name, your unsent review and a ticket in progress), or the master's `focus.json` in its folder
-where it names an item:
-
-```json
-{"rankedAt": "2026-11-22T09:10:00Z",
- "items": [{"id": "FhenixProtocol/cofhe#1186", "level": 3}, {"id": "PRO-670", "level": 2}]}
-```
-
-`level` is 3 Now, 2 Next, 1 Can wait, 0 Background; `id` is `owner/name#number` or a ticket key. An item that has since
-become something Desk would put higher leads, until the next ranking.
 
 ## Tasks
 
@@ -170,7 +157,7 @@ One Filters menu holds the rest, and each filter in force shows under the bar as
 approval**, on by default, keeps to the PRs the `review-gate/approvals` status on the head commit says still need one:
 fewer approvals on the latest commit than the risk tier needs, CodeRabbit not done reviewing it yet, or a repo that
 posts no such status at all. "low risk: no approval needed" and a met count drop out. A day limit keeps to the PRs
-opened in the last few days, and you can hide authors. The sidebar badge and the menu bar follow the
+opened in the last few days, and you can hide authors. The sidebar badge and the menu bar's reviews follow the
 same filters. The tier shows as a Risk chip on each row, and PRs CodeRabbit labels `needs-human` come first, with a
 Needs a person chip. Drafts and bot PRs stay out of the queue altogether.
 

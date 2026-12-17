@@ -107,18 +107,3 @@ private struct FocusPageView: NSViewRepresentable {
         }
     }
 }
-
-extension FocusKind {
-    /// The chip's colour, a large card's edge and the menu bar's dot: red for yours to fix, green to merge, orange to
-    /// answer, the accent for a review asked of you, Jira's blue for a ticket in motion; none for what only waits.
-    var tone: Color? {
-        switch self {
-        case .ciFailed, .conflicts, .changesRequested: return Theme.danger
-        case .readyToMerge: return Theme.ok
-        case .needsRebase, .openThreads, .reviewDraft: return Theme.warn
-        case .reviewAsked: return Theme.accentInk
-        case .jiraMove, .inProgress: return Theme.jira
-        case .draftReviewed, .draft, .waitingOnReview, .reviewTeam, .reviewOpen, .toStart, .merged: return nil
-        }
-    }
-}

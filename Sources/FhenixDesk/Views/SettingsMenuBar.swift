@@ -1,8 +1,8 @@
 import DeskCore
 import SwiftUI
 
-/// What a primary click on the menu bar item shows: who you are, the master, what needs you — your items at Now and
-/// Next, each a press away — and Open Desk. While GitHub's last refresh failed it says so on top, with Retry and Settings, and
+/// What a primary click on the menu bar item shows: who you are, the master, what needs you — your tasks the Tasks
+/// screen has under Your move and the reviews asked of you by name, each a press away — and Open Desk. While GitHub's last refresh failed it says so on top, with Retry and Settings, and
 /// greys the list it kept, marked with when it was read.
 struct SettingsMenuBarPopover: View {
     @Environment(AppModel.self) private var model
@@ -27,12 +27,12 @@ struct SettingsMenuBarPopover: View {
             if stale { banner }
             master
             VStack(alignment: .leading, spacing: 0) {
-                SectionLabel("Needs you · \(model.focusCount(filters))\(asOf)").padding(EdgeInsets(top: 6, leading: 8, bottom: 4, trailing: 8))
+                SectionLabel("Needs you · \(needs.count)\(asOf)").padding(EdgeInsets(top: 6, leading: 8, bottom: 4, trailing: 8))
                 if needs.isEmpty {
                     Text("Nothing waits on you.").scaled(.secondary).foregroundStyle(Theme.quiet).padding(.horizontal, 8).padding(.vertical, 6)
                 }
-                // ponytail: every item, uncapped: Focus no longer lists them, so a "more" press had nowhere to go. A scroll
-                // view if the list ever outgrows the screen.
+                // ponytail: every item, uncapped: no screen lists exactly these for a "more" press to open. A scroll view
+                // if the list ever outgrows the screen.
                 ForEach(needs) { item in
                     row(dot: item.dot, title: item.title, line: item.line, age: item.date) { go(item.open) }
                 }
@@ -183,32 +183,23 @@ struct SettingsMenuBarPopover: View {
         var open: () -> Void
     }
 
-    /// Your items at Now and Next, most important first. Each opens the Desk on it.
+    /// Your move first, as the Tasks screen has it: each task with a PR waiting on a fix or a merge of yours, by the PR
+    /// that waits, most recently moved first. Then the reviews asked of you by name, inside the Reviews screen's filters.
+    /// Each opens the Desk on its PR.
     private var needsYou: [Item] {
         let model = model
-        return model.focus(filters).filter { $0.level >= .next }.map { item in
-            let dot = item.kind.tone ?? Theme.quiet
-            switch item.subject {
-            case .pullRequest(let pr):
-                return Item(id: item.id, dot: dot, title: pr.title, line: "\(item.kind.title) · \(pr.repoName) #\(pr.number)", date: item.since) {
-                    model.show(pr.url)
-                }
-            case .move(let drift):
-                return Item(id: item.id, dot: dot, title: "Move \(drift.ticket.key) to \(drift.target)", line: drift.ticket.summary, date: item.since) {
-                    Self.show(drift.ticket, model)
-                }
-            case .ticket(let ticket):
-                return Item(id: item.id, dot: dot, title: ticket.summary, line: "\(item.kind.title) · \(ticket.key)", date: nil) {
-                    Self.show(ticket, model)
-                }
-            }
+        let yours: [Item] = model.state.tasks.compactMap { task in
+            guard let move = task.yourMove, let pr = task.pullRequests.first(where: { RowState.of($0).move == move }) else { return nil }
+            return Item(id: task.id, dot: move == .yoursToFix ? Theme.danger : Theme.ok, title: task.title,
+                        line: "\(RowState.of(pr).title) · \(pr.repoName) #\(pr.number)", date: pr.updatedAt) { model.show(pr.url) }
         }
-    }
-
-    /// The Jira screen, on this ticket.
-    private static func show(_ ticket: Ticket, _ model: AppModel) {
-        model.selectTicket = ticket.key
-        model.pendingTab = .tickets
-        AppDelegate.openDesk?()
+        let login = model.state.login
+        let reviews = model.state.reviewsAskedOfYou(days: filters.window, hiding: filters.hidden, needingApproval: filters.needsApproval).map { pr in
+            // Since you were last asked; only the latest request events are fetched, so failing one, since it opened.
+            let asked = pr.reviewRequestEvents.filter { !$0.isTeam && $0.reviewer == login }.map(\.createdAt).max()
+            return Item(id: pr.url, dot: Theme.accentInk, title: pr.title, line: "Review asked · \(pr.repoName) #\(pr.number)",
+                        date: asked ?? pr.createdAt) { model.show(pr.url) }
+        }
+        return yours + reviews
     }
 }
